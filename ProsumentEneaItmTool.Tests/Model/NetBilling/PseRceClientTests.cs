@@ -50,6 +50,63 @@ namespace ProsumentEneaItmTool.Tests.Model.NetBilling
             });
         }
 
+        /// <summary>
+        /// Returns the given status codes one by one, then 200 with an empty last page.
+        /// </summary>
+        private sealed class SequenceHandler(params System.Net.HttpStatusCode[] failures) : HttpMessageHandler
+        {
+            private int _calls;
+
+            public int Calls => _calls;
+
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                var status = _calls < failures.Length ? failures[_calls] : System.Net.HttpStatusCode.OK;
+                _calls++;
+                return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent("""{ "value": [] }""") });
+            }
+        }
+
+        [Test]
+        public async Task GetHourlyPrices_RetriesTemporaryFailures()
+        {
+            var handler = new SequenceHandler(System.Net.HttpStatusCode.TooManyRequests, System.Net.HttpStatusCode.ServiceUnavailable);
+            var delays = new List<TimeSpan>();
+            var client = new PseRceClient(new HttpClient(handler), (delay, _) => { delays.Add(delay); return Task.CompletedTask; });
+
+            var prices = await client.GetHourlyPricesAsync(new DateTime(2026, 7, 1), new DateTime(2026, 7, 1), null, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(prices, Is.Empty);
+                Assert.That(handler.Calls, Is.EqualTo(3));
+                Assert.That(delays, Has.Count.EqualTo(2));
+            });
+        }
+
+        [Test]
+        public async Task GetHourlyPrices_DoesNotRetryAWrongRequest()
+        {
+            var handler = new SequenceHandler(System.Net.HttpStatusCode.BadRequest);
+            var client = new PseRceClient(new HttpClient(handler), (_, _) => Task.CompletedTask);
+
+            await Assert.ThrowsAsync<HttpRequestException>(() =>
+                client.GetHourlyPricesAsync(new DateTime(2026, 7, 1), new DateTime(2026, 7, 1), null, CancellationToken.None));
+            Assert.That(handler.Calls, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task GetHourlyPrices_GivesUpAfterTheLastRetry()
+        {
+            var handler = new SequenceHandler(Enumerable.Repeat(System.Net.HttpStatusCode.BadGateway, 10).ToArray());
+            var client = new PseRceClient(new HttpClient(handler), (_, _) => Task.CompletedTask);
+
+            // The first attempt and three retries.
+            await Assert.ThrowsAsync<HttpRequestException>(() =>
+                client.GetHourlyPricesAsync(new DateTime(2026, 7, 1), new DateTime(2026, 7, 1), null, CancellationToken.None));
+            Assert.That(handler.Calls, Is.EqualTo(4));
+        }
+
         [Test]
         public void ParsePage_LastPageHasNoNextLink()
         {
