@@ -28,6 +28,10 @@ namespace ProsumentEneaItmTool
             FrameworkElement.LanguageProperty.OverrideMetadata(
                 typeof(FrameworkElement),
                 new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(_appCulture.IetfLanguageTag)));
+            // Text elements such as Run have their own language property.
+            FrameworkContentElement.LanguageProperty.OverrideMetadata(
+                typeof(System.Windows.Documents.TextElement),
+                new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(_appCulture.IetfLanguageTag)));
 
             var dataBasePath = DataBaseLocation.GetDefaultPath();
 

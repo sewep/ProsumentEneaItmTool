@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
+using ProsumentEneaItmTool.UI.Theme;
 using ScottPlot;
 
 namespace ProsumentEneaItmTool.UI.CustomControls
@@ -9,8 +10,8 @@ namespace ProsumentEneaItmTool.UI.CustomControls
     /// </summary>
     public partial class NetBillingView : UserControl
     {
-        private static readonly Color _rceColor = Color.FromARGB(0xffff8c00);
-        private static readonly Color _rcemColor = Color.FromARGB(0xff008080);
+        private static readonly Color _rceColor = PlotTheme.Rce;
+        private static readonly Color _rcemColor = PlotTheme.Rcem;
 
         private NetBillingVM? _viewModel;
 
@@ -59,6 +60,7 @@ namespace ProsumentEneaItmTool.UI.CustomControls
             var months = _viewModel?.Result.Periods ?? [];
             if (months.Count == 0)
             {
+                PlotTheme.Apply(plot);
                 WpfPlot.Refresh();
                 return;
             }
@@ -84,6 +86,7 @@ namespace ProsumentEneaItmTool.UI.CustomControls
             plot.Legend.ManualItems.Add(new LegendItem { LabelText = "Wartość wg RCEm", FillColor = _rcemColor });
             plot.ShowLegend(Alignment.UpperLeft);
 
+            PlotTheme.Apply(plot);
             plot.Axes.Margins(bottom: 0);
             plot.Axes.AutoScale();
             WpfPlot.Refresh();

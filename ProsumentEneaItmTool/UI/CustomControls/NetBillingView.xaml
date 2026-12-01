@@ -9,56 +9,91 @@
              mc:Ignorable="d"
              d:DesignHeight="500" d:DesignWidth="700">
     <UserControl.Resources>
-        <Style TargetType="Label" x:Key="SummaryValue">
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="HorizontalContentAlignment" Value="Right"/>
+        <Style TargetType="Border" x:Key="SummaryCell">
+            <Setter Property="BorderBrush" Value="{StaticResource Brush.Line}"/>
+            <Setter Property="BorderThickness" Value="1,0,0,1"/>
+            <Setter Property="Padding" Value="14,7,14,7"/>
+        </Style>
+        <Style TargetType="TextBlock" x:Key="SummaryValue">
+            <Setter Property="FontFamily" Value="{StaticResource Font.Mono}"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="Foreground" Value="{StaticResource Brush.TextStrong}"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
         </Style>
     </UserControl.Resources>
-    <DockPanel Margin="5">
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,5">
-            <Button Content="Pobierz ceny RCE z PSE" Command="{Binding DownloadRcePricesCommand}" Padding="8,2"
+
+    <DockPanel Margin="0,0,0,0">
+        <!-- Actions -->
+        <Grid DockPanel.Dock="Top" Margin="14,10,14,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="64"/>
+            </Grid.ColumnDefinitions>
+            <Button Content="Pobierz ceny RCE z PSE" Command="{Binding DownloadRcePricesCommand}" Padding="14,0"
                     ToolTip="Pobiera godzinowe ceny RCE dla wybranego zakresu dat (tylko brakujące dni) z api.raporty.pse.pl"/>
-            <Label Content="Współczynnik depozytu od 01.02.2025" Margin="15,0,0,0"/>
-            <TextBox Width="50" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+            <TextBlock Grid.Column="1" Text="{Binding Status}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="12,0,12,0"/>
+            <TextBlock Grid.Column="2" Text="WSPÓŁCZYNNIK DEPOZYTU OD 01.02.2025" Style="{StaticResource SectionLabel}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+            <TextBox Grid.Column="3" MinHeight="28" HorizontalContentAlignment="Center"
                      Text="{Binding DepositCoefficient, StringFormat={}{0:F02}, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}"
                      ToolTip="Wartość energii oddanej od 1.02.2025 jest zwiększana tym współczynnikiem przy naliczaniu depozytu prosumenckiego (ustawa o OZE: 1,23). Energia oddana wcześniej jest liczona bez współczynnika."/>
-        </StackPanel>
-
-        <TextBlock DockPanel.Dock="Top" Text="{Binding Status}" Margin="2,0,0,5" Foreground="Gray" TextWrapping="Wrap"/>
-
-        <Grid DockPanel.Dock="Top" Background="LightGoldenrodYellow" Margin="0,0,0,5">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="auto"/>
-                <ColumnDefinition Width="110"/>
-                <ColumnDefinition Width="auto"/>
-                <ColumnDefinition Width="110"/>
-                <ColumnDefinition Width="auto"/>
-                <ColumnDefinition Width="110"/>
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="auto"/>
-                <RowDefinition Height="auto"/>
-            </Grid.RowDefinitions>
-            <Label Content="Oddana po bil. [kWh]"/>
-            <Label Grid.Column="1" Content="{Binding Result.Total.FedKwh}" ContentStringFormat="N0" Style="{StaticResource SummaryValue}"/>
-            <Label Grid.Column="2" Content="Wartość wg RCE [zł]"/>
-            <Label Grid.Column="3" Content="{Binding TotalValueRce}" ContentStringFormat="N2" Style="{StaticResource SummaryValue}" Foreground="DarkOrange"/>
-            <Label Grid.Column="4" Content="Wartość wg RCEm [zł]"/>
-            <Label Grid.Column="5" Content="{Binding TotalValueRcem, TargetNullValue='–'}" ContentStringFormat="N2" Style="{StaticResource SummaryValue}" Foreground="Teal"/>
-            <Label Grid.Row="1" Content="Śr. cena RCE ważona [zł/MWh]"
-                   ToolTip="Ceny RCE ważone energią oddaną w każdej godzinie, ceny ujemne jako zero, bez współczynnika depozytu"/>
-            <Label Grid.Row="1" Grid.Column="1" Content="{Binding Result.Total.WeightedRcePlnMwh}" ContentStringFormat="N2" Style="{StaticResource SummaryValue}"/>
-            <Label Grid.Row="1" Grid.Column="2" Content="RCE − RCEm [zł]"
-                   ToolTip="Różnica policzona tylko dla miesięcy, w których są obie ceny. Dodatnia: rozliczenie godzinowe (RCE) dałoby więcej."/>
-            <Label Grid.Row="1" Grid.Column="3" Content="{Binding TotalDifferenceRceMinusRcem, TargetNullValue='–'}" ContentStringFormat="N2" Style="{StaticResource SummaryValue}"/>
-            <Label Grid.Row="1" Grid.Column="4" Content="Bez ceny RCE [kWh]"/>
-            <Label Grid.Row="1" Grid.Column="5" Content="{Binding Result.Total.FedWithoutRceKwh}" ContentStringFormat="N0" Style="{StaticResource SummaryValue}"/>
         </Grid>
 
-        <TextBlock DockPanel.Dock="Bottom" TextWrapping="Wrap" FontSize="10" Foreground="Gray" Margin="0,5,0,0"
+        <!-- Summary for the selected range -->
+        <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,1,0,0">
+            <UniformGrid Columns="3">
+                <Border Style="{StaticResource SummaryCell}" BorderThickness="0,0,0,1">
+                    <StackPanel>
+                        <TextBlock Text="ODDANA PO BILANSOWANIU [kWh]" Style="{StaticResource ReadoutLabel}"/>
+                        <TextBlock Text="{Binding Result.Total.FedKwh, StringFormat=N0}" Style="{StaticResource SummaryValue}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource SummaryCell}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Rectangle Width="10" Height="2" Margin="0,0,7,0" Fill="{StaticResource Brush.Rce}" VerticalAlignment="Center"/>
+                            <TextBlock Text="WARTOŚĆ WG RCE [zł]" Style="{StaticResource ReadoutLabel}"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding TotalValueRce, StringFormat=N2, TargetNullValue='–'}" Style="{StaticResource SummaryValue}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource SummaryCell}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Rectangle Width="10" Height="2" Margin="0,0,7,0" Fill="{StaticResource Brush.Rcem}" VerticalAlignment="Center"/>
+                            <TextBlock Text="WARTOŚĆ WG RCEm [zł]" Style="{StaticResource ReadoutLabel}"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding TotalValueRcem, StringFormat=N2, TargetNullValue='–'}" Style="{StaticResource SummaryValue}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource SummaryCell}" BorderThickness="0,0,0,1"
+                        ToolTip="Ceny RCE ważone energią oddaną w każdej godzinie, ceny ujemne jako zero, bez współczynnika depozytu">
+                    <StackPanel>
+                        <TextBlock Text="ŚR. CENA RCE WAŻONA [zł/MWh]" Style="{StaticResource ReadoutLabel}"/>
+                        <TextBlock Text="{Binding Result.Total.WeightedRcePlnMwh, StringFormat=N2, TargetNullValue='–'}" Style="{StaticResource SummaryValue}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource SummaryCell}"
+                        ToolTip="Różnica policzona tylko dla miesięcy, w których są obie ceny. Dodatnia: rozliczenie godzinowe (RCE) dałoby więcej.">
+                    <StackPanel>
+                        <TextBlock Text="RCE − RCEm [zł]" Style="{StaticResource ReadoutLabel}"/>
+                        <TextBlock Text="{Binding TotalDifferenceRceMinusRcem, StringFormat=N2, TargetNullValue='–'}" Style="{StaticResource SummaryValue}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource SummaryCell}">
+                    <StackPanel>
+                        <TextBlock Text="BEZ CENY RCE [kWh]" Style="{StaticResource ReadoutLabel}"/>
+                        <TextBlock Text="{Binding Result.Total.FedWithoutRceKwh, StringFormat=N0}" Style="{StaticResource SummaryValue}"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource HintText}" FontSize="11" Margin="14,6,14,8"
                    Text="Szacunek wartości energii oddanej do sieci (po bilansowaniu godzinowym), która trafia do depozytu prosumenckiego: energia × cena × współczynnik (od 1.02.2025; wcześniej bez współczynnika), ceny ujemne liczone jako zero. Ceny RCE z PSE są dostępne od 14.06.2024. Ceny RCEm wpisz w tabeli z publikacji PSE. Depozyt pokrywa tylko opłaty za energię (nie dystrybucję) i jest ważny 12 miesięcy; szczegóły rozliczenia zależą od umowy ze sprzedawcą."/>
 
-        <Grid>
+        <Grid Margin="4,6,8,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="5"/>
@@ -67,26 +102,20 @@
 
             <ScottPlot:WpfPlot x:Name="WpfPlot"/>
 
-            <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch"/>
+            <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" Margin="10,2"/>
 
-            <DataGrid Grid.Row="2" ItemsSource="{Binding Months}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                      CanUserSortColumns="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
-                <DataGrid.Resources>
-                    <Style TargetType="TextBlock" x:Key="Number">
-                        <Setter Property="HorizontalAlignment" Value="Right"/>
-                        <Setter Property="Margin" Value="4,0"/>
-                    </Style>
-                </DataGrid.Resources>
+            <DataGrid Grid.Row="2" Margin="10,0,0,0" ItemsSource="{Binding Months}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                      CanUserSortColumns="False">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Miesiąc" Binding="{Binding Month, StringFormat=MM.yyyy}" IsReadOnly="True"/>
-                    <DataGridTextColumn Header="Oddana [kWh]" Binding="{Binding Period.FedKwh, StringFormat=N1}" IsReadOnly="True" ElementStyle="{StaticResource Number}"/>
-                    <DataGridTextColumn Header="Śr. RCE [zł/MWh]" Binding="{Binding WeightedRcePlnMwh, StringFormat=N2}" IsReadOnly="True" ElementStyle="{StaticResource Number}"/>
-                    <DataGridTextColumn Header="Wartość RCE [zł]" Binding="{Binding ValueRce, StringFormat=N2}" IsReadOnly="True" ElementStyle="{StaticResource Number}"/>
-                    <DataGridTextColumn Header="Bez ceny RCE [kWh]" Binding="{Binding FedWithoutRceKwh, StringFormat=N1}" IsReadOnly="True" ElementStyle="{StaticResource Number}"/>
-                    <DataGridTextColumn Header="RCEm [zł/MWh] ✎" ElementStyle="{StaticResource Number}"
+                    <DataGridTextColumn Header="Miesiąc" Binding="{Binding Month, StringFormat=MM.yyyy}" IsReadOnly="True" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Oddana [kWh]" Binding="{Binding Period.FedKwh, StringFormat=N1}" IsReadOnly="True" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Śr. RCE [zł/MWh]" Binding="{Binding WeightedRcePlnMwh, StringFormat=N2}" IsReadOnly="True" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Wartość RCE [zł]" Binding="{Binding ValueRce, StringFormat=N2}" IsReadOnly="True" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Bez ceny RCE [kWh]" Binding="{Binding FedWithoutRceKwh, StringFormat=N1}" IsReadOnly="True" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="RCEm [zł/MWh] ✎" ElementStyle="{StaticResource GridNumber}" EditingElementStyle="{StaticResource GridCellEditor}"
                                         Binding="{Binding RcemPricePlnMwh, TargetNullValue='', UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}"/>
-                    <DataGridTextColumn Header="Wartość RCEm [zł]" Binding="{Binding ValueRcem, StringFormat=N2}" IsReadOnly="True" ElementStyle="{StaticResource Number}"/>
-                    <DataGridTextColumn Header="RCE − RCEm [zł]" Binding="{Binding DifferenceRceMinusRcem, StringFormat=N2}" IsReadOnly="True" ElementStyle="{StaticResource Number}"/>
+                    <DataGridTextColumn Header="Wartość RCEm [zł]" Binding="{Binding ValueRcem, StringFormat=N2}" IsReadOnly="True" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="RCE − RCEm [zł]" Binding="{Binding DifferenceRceMinusRcem, StringFormat=N2}" IsReadOnly="True" ElementStyle="{StaticResource GridNumber}"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Grid>

@@ -5,6 +5,7 @@ using System.Windows.Input;
 using ProsumentEneaItmTool.Domain;
 using ProsumentEneaItmTool.Model.Calculations;
 using ScottPlot;
+using ProsumentEneaItmTool.UI.Theme;
 using ScottPlot.Plottables;
 
 namespace ProsumentEneaItmTool.UI.CustomControls
@@ -24,10 +25,10 @@ namespace ProsumentEneaItmTool.UI.CustomControls
 
         private static readonly SeriesDefinition[] _series =
         [
-            new(o => o.ShowConsumed, "Pobrana", "Wolumen pobranej energii", Color.FromARGB(0xffff0000), x => x.ConsumedAfterBalancing, x => x.ConsumedBeforeBalancing),
-            new(o => o.ShowFed, "Wysłana", "Wolumen wysłanej energii", Color.FromARGB(0xff00bb00), x => x.FedAfterBalancing, x => x.FedBeforeBalancing),
-            new(o => o.ShowDifference, "Różnica", "Różnica energii jeden do jeden", Color.FromARGB(0xff0000ff), x => x.DifferenceAfterBalancing, x => x.DifferenceBeforeBalancing),
-            new(o => o.ShowFreeToUse, "Po opuście", "Energia do wykorzystania", Color.FromARGB(0xffff00ff), x => x.FreeToUseAfterBalancing, x => x.FreeToUseBeforeBalancing),
+            new(o => o.ShowConsumed, "Pobrana", "Wolumen pobranej energii", PlotTheme.Consumed, x => x.ConsumedAfterBalancing, x => x.ConsumedBeforeBalancing),
+            new(o => o.ShowFed, "Wysłana", "Wolumen wysłanej energii", PlotTheme.Fed, x => x.FedAfterBalancing, x => x.FedBeforeBalancing),
+            new(o => o.ShowDifference, "Różnica", "Różnica energii jeden do jeden", PlotTheme.Difference, x => x.DifferenceAfterBalancing, x => x.DifferenceBeforeBalancing),
+            new(o => o.ShowFreeToUse, "Po opuście", "Energia do wykorzystania", PlotTheme.FreeToUse, x => x.FreeToUseAfterBalancing, x => x.FreeToUseBeforeBalancing),
         ];
 
         private Crosshair? _myCrosshair;
@@ -129,6 +130,7 @@ namespace ProsumentEneaItmTool.UI.CustomControls
 
             if (Calculations is null)
             {
+                PlotTheme.Apply(WpfPlot.Plot);
                 WpfPlot.Refresh();
                 return;
             }
@@ -178,7 +180,7 @@ namespace ProsumentEneaItmTool.UI.CustomControls
 
             var horizontalLine = plot.Add.HorizontalLine(0.0);
             horizontalLine.Axes.YAxis = plot.Axes.Right;
-            horizontalLine.Color = Color.FromARGB(0xff000000);
+            horizontalLine.Color = PlotTheme.ZeroLine;
 
             plot.Axes.DateTimeTicksBottom();
             plot.Grid.YAxis = plot.Axes.Right;
@@ -192,6 +194,8 @@ namespace ProsumentEneaItmTool.UI.CustomControls
             _myCrosshair.IsVisible = false;
             _myCrosshair.MarkerShape = MarkerShape.OpenCircle;
             _myCrosshair.MarkerSize = 5;
+            _myCrosshair.LineColor = PlotTheme.TextDim.WithAlpha(0.6);
+            _myCrosshair.LinePattern = LinePattern.Dashed;
 
             plot.Axes.Left.IsVisible = false;
             plot.Axes.Left.MinimumSize = 15;
@@ -204,6 +208,7 @@ namespace ProsumentEneaItmTool.UI.CustomControls
                 }
             }
 
+            PlotTheme.Apply(plot);
             plot.Axes.AutoScale();
             WpfPlot.Refresh();
         }

@@ -4,157 +4,244 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:ProsumentEneaItmTool.UI"
+        xmlns:utils="clr-namespace:ProsumentEneaItmTool.UI.Utils"
         xmlns:customcontrols="clr-namespace:ProsumentEneaItmTool.UI.CustomControls"
         xmlns:domain="clr-namespace:ProsumentEneaItmTool.Domain"
         d:DataContext="{d:DesignInstance Type=local:MainWindowVM}"
         mc:Ignorable="d"
         Title="Prosument Enea Itm Tool"
-        Height="620" Width="1000"
+        Style="{StaticResource AppWindow}"
+        Height="700" Width="1200" MinHeight="560" MinWidth="900"
         AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <utils:EnumEqualsConverter x:Key="EnumEquals"/>
     </Window.Resources>
-    <DockPanel>
-        <ScrollViewer DockPanel.Dock="Right" VerticalScrollBarVisibility="Auto" Margin="0,0,5,0">
-            <StackPanel x:Name="RootStackPanel">
-                <Button Content="Importuj pliki CSV" Command="{Binding LoadFromFileCommand}" Margin="0,4"/>
-                <TextBlock Text="Można wybrać kilka plików albo przeciągnąć je na okno. Dane zostaną dołączone do już istniejących lub zostaną zaktualizowane."
-                           TextWrapping="Wrap"
-                           HorizontalAlignment="Stretch"
-                           FontSize="9"
-                           Foreground="Gray"
-                           Width="{Binding Path=ActualWidth, ElementName=RootStackPanel}"/>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1*"/>
-                        <ColumnDefinition Width="1*"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="auto"/>
-                        <RowDefinition Height="auto"/>
-                    </Grid.RowDefinitions>
-                    <Label Grid.Column="0" Content="Od"/>
-                    <Label Grid.Column="1" Content="Do"/>
-                    <DatePicker Grid.Row="1" Grid.Column="0" SelectedDate="{Binding DateFrom}"/>
-                    <DatePicker Grid.Row="1" Grid.Column="1" SelectedDate="{Binding DateTo}"/>
-                </Grid>
 
-                <Button Content="Rok wstecz" Margin="0,3,0,0" Command="{Binding SetLastYearCommand}"/>
-                <Button Content="Ustaw cały wprowadzony okres" Margin="0,3,0,0" Command="{Binding SetEntireEnteredTimePeriodCommand}"/>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="240"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
-                <Grid Margin="0,5,0,5">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Label Content="Współczynnik opustu"/>
-                    <TextBox Grid.Column="1"
-                             HorizontalContentAlignment="Center"
-                             VerticalContentAlignment="Center"
-                             Text="{Binding FreeEnergyCoefficient, StringFormat={}{0:F02}, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}"
-                             ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=(Validation.Errors)[0].ErrorContent}" />
-                </Grid>
-                
-                <GroupBox Header="Wykres" Margin="0,5,0,0">
+        <!-- Control rail -->
+        <Border Background="{StaticResource Brush.Rail}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,1,0">
+            <ScrollViewer x:Name="RailScroll" VerticalScrollBarVisibility="Auto">
+                <!-- At least as high as the rail, so the bottom buttons stay at the bottom -->
+                <Border Padding="14" MinHeight="{Binding ViewportHeight, ElementName=RailScroll}">
                     <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        <Label Content="Okres"/>
-                        <ComboBox Grid.Column="1" Margin="0,2" SelectedValuePath="Tag" SelectedValue="{Binding Aggregation}">
-                            <ComboBoxItem Content="Godziny" Tag="{x:Static domain:Aggregation.Hour}"/>
-                            <ComboBoxItem Content="Dni" Tag="{x:Static domain:Aggregation.Day}"/>
-                            <ComboBoxItem Content="Miesiące" Tag="{x:Static domain:Aggregation.Month}"/>
-                        </ComboBox>
-                        <Label Grid.Row="1" Content="Wartości"/>
-                        <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,2" SelectedValuePath="Tag" SelectedValue="{Binding ChartOptions.Mode}">
-                            <ComboBoxItem Content="Narastająco" Tag="{x:Static customcontrols:ChartMode.Cumulative}"/>
-                            <ComboBoxItem Content="W każdym okresie" Tag="{x:Static customcontrols:ChartMode.PerPeriod}"/>
-                        </ComboBox>
-                        <UniformGrid Grid.Row="2" Grid.ColumnSpan="2" Columns="2" Margin="0,4,0,2">
-                            <UniformGrid.Resources>
-                                <Style TargetType="CheckBox">
-                                    <Setter Property="Margin" Value="2,2"/>
-                                </Style>
-                            </UniformGrid.Resources>
-                            <CheckBox Content="Po bilansowaniu" IsChecked="{Binding ChartOptions.ShowAfterBalancing}"/>
-                            <CheckBox Content="Przed bilans." IsChecked="{Binding ChartOptions.ShowBeforeBalancing}" ToolTip="Przed bilansowaniem (linia przerywana)"/>
-                            <CheckBox Content="Pobrana" IsChecked="{Binding ChartOptions.ShowConsumed}" Foreground="Red"/>
-                            <CheckBox Content="Wysłana" IsChecked="{Binding ChartOptions.ShowFed}" Foreground="Green"/>
-                            <CheckBox Content="Różnica" IsChecked="{Binding ChartOptions.ShowDifference}" Foreground="Blue"/>
-                            <CheckBox Content="Po opuście" IsChecked="{Binding ChartOptions.ShowFreeToUse}" Foreground="Purple"/>
+
+                        <StackPanel>
+                            <Button Content="IMPORTUJ PLIKI CSV" Style="{StaticResource PrimaryButton}" Command="{Binding LoadFromFileCommand}"/>
+                            <TextBlock Style="{StaticResource HintText}" Margin="0,6,0,0"
+                                       Text="Kilka plików naraz albo przeciągnij je na okno. Nowe dane są dołączane, istniejące aktualizowane."/>
+
+                            <TextBlock Text="ZAKRES DAT" Style="{StaticResource SectionLabel}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="24"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="6"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="od" Foreground="{StaticResource Brush.TextMuted}" VerticalAlignment="Center"/>
+                                <DatePicker Grid.Column="1" SelectedDate="{Binding DateFrom}"/>
+                                <TextBlock Grid.Row="2" Text="do" Foreground="{StaticResource Brush.TextMuted}" VerticalAlignment="Center"/>
+                                <DatePicker Grid.Row="2" Grid.Column="1" SelectedDate="{Binding DateTo}"/>
+                            </Grid>
+                            <UniformGrid Columns="2" Margin="0,6,0,0">
+                                <Button Content="Rok wstecz" Margin="0,0,3,0" Command="{Binding SetLastYearCommand}"
+                                        ToolTip="Ostatnie 12 miesięcy wprowadzonych danych"/>
+                                <Button Content="Cały okres" Margin="3,0,0,0" Command="{Binding SetEntireEnteredTimePeriodCommand}"
+                                        ToolTip="Cały okres wprowadzonych danych"/>
+                            </UniformGrid>
+
+                            <Grid Margin="0,18,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="64"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="WSPÓŁCZYNNIK OPUSTU" Style="{StaticResource SectionLabel}" Margin="0" VerticalAlignment="Center"/>
+                                <TextBox Grid.Column="1" MinHeight="28" HorizontalContentAlignment="Center"
+                                         Text="{Binding FreeEnergyCoefficient, StringFormat={}{0:F02}, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}">
+                                    <TextBox.Style>
+                                        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                            <Setter Property="ToolTip" Value="Część energii wysłanej, którą można odebrać: 0,80 dla instalacji do 10 kW, 0,70 dla większych."/>
+                                            <Style.Triggers>
+                                                <Trigger Property="Validation.HasError" Value="True">
+                                                    <Setter Property="ToolTip" Value="{Binding RelativeSource={RelativeSource Self}, Path=(Validation.Errors)[0].ErrorContent}"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBox.Style>
+                                </TextBox>
+                            </Grid>
+
+                            <TextBlock Text="WYKRES" Style="{StaticResource SectionLabel}"/>
+                            <Border Style="{StaticResource SegmentGroup}">
+                                <UniformGrid Columns="3">
+                                    <RadioButton Content="Godziny" Style="{StaticResource Segment}" GroupName="Aggregation"
+                                                 IsChecked="{Binding Aggregation, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static domain:Aggregation.Hour}}"/>
+                                    <RadioButton Content="Dni" Style="{StaticResource Segment}" GroupName="Aggregation"
+                                                 IsChecked="{Binding Aggregation, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static domain:Aggregation.Day}}"/>
+                                    <RadioButton Content="Miesiące" Style="{StaticResource Segment}" GroupName="Aggregation"
+                                                 IsChecked="{Binding Aggregation, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static domain:Aggregation.Month}}"/>
+                                </UniformGrid>
+                            </Border>
+                            <Border Style="{StaticResource SegmentGroup}" Margin="0,6,0,0">
+                                <UniformGrid Columns="2">
+                                    <RadioButton Content="Narastająco" Style="{StaticResource Segment}" GroupName="ChartMode"
+                                                 IsChecked="{Binding ChartOptions.Mode, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static customcontrols:ChartMode.Cumulative}}"/>
+                                    <RadioButton Content="W każdym okresie" Style="{StaticResource Segment}" GroupName="ChartMode"
+                                                 IsChecked="{Binding ChartOptions.Mode, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static customcontrols:ChartMode.PerPeriod}}"/>
+                                </UniformGrid>
+                            </Border>
+
+                            <TextBlock Text="SERIE" Style="{StaticResource SectionLabel}"/>
+                            <UniformGrid Columns="2">
+                                <UniformGrid.Resources>
+                                    <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+                                        <Setter Property="Margin" Value="0,3"/>
+                                    </Style>
+                                </UniformGrid.Resources>
+                                <CheckBox Content="Po bilansowaniu" IsChecked="{Binding ChartOptions.ShowAfterBalancing}" ToolTip="Linia ciągła"/>
+                                <CheckBox Content="Przed bilans." IsChecked="{Binding ChartOptions.ShowBeforeBalancing}" ToolTip="Przed bilansowaniem, linia przerywana"/>
+                                <CheckBox Content="Pobrana" IsChecked="{Binding ChartOptions.ShowConsumed}" Tag="{StaticResource Brush.Consumed}"/>
+                                <CheckBox Content="Wysłana" IsChecked="{Binding ChartOptions.ShowFed}" Tag="{StaticResource Brush.Fed}"/>
+                                <CheckBox Content="Różnica" IsChecked="{Binding ChartOptions.ShowDifference}" Tag="{StaticResource Brush.Difference}"/>
+                                <CheckBox Content="Po opuście" IsChecked="{Binding ChartOptions.ShowFreeToUse}" Tag="{StaticResource Brush.FreeToUse}"/>
+                            </UniformGrid>
+                        </StackPanel>
+
+                        <UniformGrid Grid.Row="2" Columns="2" Margin="0,18,0,0">
+                            <Button Content="Eksport CSV" Margin="0,0,3,0" Command="{Binding ExportToCsvCommand}"
+                                    ToolTip="Zapisuje wartości z wybranego zakresu, w wybranym okresie (godziny, dni, miesiące)"/>
+                            <Button Content="Usuń dane" Margin="3,0,0,0" Style="{StaticResource DangerButton}" Command="{Binding ClearAllDataCommand}"
+                                    ToolTip="Usuwa wszystkie zaimportowane dane"/>
                         </UniformGrid>
                     </Grid>
-                </GroupBox>
+                </Border>
+            </ScrollViewer>
+        </Border>
 
-                <Grid Background="LightGoldenrodYellow" Margin="0,10,0,0">
-                    <Grid.Resources>
-                        <Style TargetType="Label">
-                            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <!-- Readouts, tabs and charts -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,0,1">
+                <UniformGrid Columns="4">
+                    <UniformGrid.Resources>
+                        <Style TargetType="Border" x:Key="ReadoutCell">
+                            <Setter Property="BorderBrush" Value="{StaticResource Brush.Line}"/>
+                            <Setter Property="BorderThickness" Value="1,0,0,0"/>
+                            <Setter Property="Padding" Value="16,11,16,10"/>
                         </Style>
-                        <Style TargetType="Label" x:Key="DigitalValue">
-                            <Setter Property="HorizontalContentAlignment" Value="Right"/>
-                            <Setter Property="FontWeight" Value="Bold"/>
-                            <Setter Property="ContentStringFormat" Value="N0"/>
+                        <Style TargetType="Rectangle">
+                            <Setter Property="Width" Value="10"/>
+                            <Setter Property="Height" Value="2"/>
+                            <Setter Property="Margin" Value="0,0,7,0"/>
+                            <Setter Property="VerticalAlignment" Value="Center"/>
                         </Style>
-                    </Grid.Resources>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="auto"/>
-                        <ColumnDefinition Width="80"/>
-                        <ColumnDefinition Width="80"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="auto"/>
-                        <RowDefinition Height="auto"/>
-                        <RowDefinition Height="auto"/>
-                        <RowDefinition Height="auto"/>
-                        <RowDefinition Height="auto"/>
-                    </Grid.RowDefinitions>
+                    </UniformGrid.Resources>
 
-                    <Label Content="[kWh]"/>
-                    <Label Grid.Column="1" Content="Przed bil."/>
-                    <Label Grid.Column="2" Content="Po bil."/>
-                    <Label Grid.Row="1" Content="Wysłana"/>
-                    <Label Grid.Row="2" Content="Pobrana"/>
-                    <Label Grid.Row="3" Content="Różnica"/>
-                    <Label Grid.Row="4" Content="Po opuście"/>
+                    <Border Style="{StaticResource ReadoutCell}" BorderThickness="0">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Rectangle Fill="{StaticResource Brush.Fed}"/>
+                                <TextBlock Text="WYSŁANA" Style="{StaticResource ReadoutLabel}"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource ReadoutValue}">
+                                <Run Text="{Binding CalculationEnergyResults.FedAfterBalancing, Mode=OneWay, StringFormat=N0, FallbackValue='–'}"/><Run Text=" kWh" FontSize="11" Foreground="{StaticResource Brush.TextMuted}"/>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource ReadoutSub}" Text="{Binding CalculationEnergyResults.FedBeforeBalancing, StringFormat=przed bil. {0:N0}, FallbackValue=''}"/>
+                        </StackPanel>
+                    </Border>
 
-                    <Label Grid.Column="1" Grid.Row="1" Content="{Binding CalculationEnergyResults.FedBeforeBalancing, FallbackValue=000}" Style="{StaticResource DigitalValue}" Foreground="Green"/>
-                    <Label Grid.Column="2" Grid.Row="1" Content="{Binding CalculationEnergyResults.FedAfterBalancing, FallbackValue=000}" Style="{StaticResource DigitalValue}" Foreground="Green"/>
-                    <Label Grid.Column="1" Grid.Row="2" Content="{Binding CalculationEnergyResults.ConsumedBeforeBalancing, FallbackValue=000}" Style="{StaticResource DigitalValue}" Foreground="Red"/>
-                    <Label Grid.Column="2" Grid.Row="2" Content="{Binding CalculationEnergyResults.ConsumedAfterBalancing, FallbackValue=000}" Style="{StaticResource DigitalValue}" Foreground="Red"/>
-                    <Label Grid.Column="1" Grid.Row="3" Content="{Binding CalculationEnergyResults.DifferenceBeforeBalancing, FallbackValue=000}" Style="{StaticResource DigitalValue}" Foreground="Blue"/>
-                    <Label Grid.Column="2" Grid.Row="3" Content="{Binding CalculationEnergyResults.DifferenceAfterBalancing, FallbackValue=000}" Style="{StaticResource DigitalValue}" Foreground="Blue"/>
-                    <Label Grid.Column="1" Grid.Row="4" Content="{Binding CalculationEnergyResults.FreeToUseBeforeBalancing, FallbackValue=000}" Style="{StaticResource DigitalValue}" Foreground="Purple"/>
-                    <Label Grid.Column="2" Grid.Row="4" Content="{Binding CalculationEnergyResults.FreeToUseAfterBalancing, FallbackValue=000}" Style="{StaticResource DigitalValue}" Foreground="Purple"/>
-                </Grid>
+                    <Border Style="{StaticResource ReadoutCell}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Rectangle Fill="{StaticResource Brush.Consumed}"/>
+                                <TextBlock Text="POBRANA" Style="{StaticResource ReadoutLabel}"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource ReadoutValue}">
+                                <Run Text="{Binding CalculationEnergyResults.ConsumedAfterBalancing, Mode=OneWay, StringFormat=N0, FallbackValue='–'}"/><Run Text=" kWh" FontSize="11" Foreground="{StaticResource Brush.TextMuted}"/>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource ReadoutSub}" Text="{Binding CalculationEnergyResults.ConsumedBeforeBalancing, StringFormat=przed bil. {0:N0}, FallbackValue=''}"/>
+                        </StackPanel>
+                    </Border>
 
-                <Button Content="Eksportuj do CSV" Command="{Binding ExportToCsvCommand}" Margin="0,10,0,0"
-                        ToolTip="Zapisuje wartości z wybranego zakresu, w wybranym okresie (godziny, dni, miesiące)"/>
-                <Button Content="Usuń wszystkie dane" Command="{Binding ClearAllDataCommand}" Margin="0,15,0,0"/>
-            </StackPanel>
-        </ScrollViewer>
+                    <Border Style="{StaticResource ReadoutCell}" ToolTip="Wysłana minus pobrana, jeden do jednego. Bilansowanie jej nie zmienia.">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Rectangle Fill="{StaticResource Brush.Difference}"/>
+                                <TextBlock Text="RÓŻNICA" Style="{StaticResource ReadoutLabel}"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource ReadoutValue}">
+                                <Run Text="{Binding CalculationEnergyResults.DifferenceAfterBalancing, Mode=OneWay, StringFormat=N0, FallbackValue='–'}"/><Run Text=" kWh" FontSize="11" Foreground="{StaticResource Brush.TextMuted}"/>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource ReadoutSub}" Text="{Binding CalculationEnergyResults.DifferenceBeforeBalancing, StringFormat=przed bil. {0:N0}, FallbackValue=''}"/>
+                        </StackPanel>
+                    </Border>
 
-        <Grid>
-            <TabControl Margin="5,5,0,5">
-                <TabItem Header="Energia">
-                    <customcontrols:Charts Calculations="{Binding PowerCalculation}" Options="{Binding ChartOptions}" Margin="5" Padding="20,0,0,0"/>
+                    <Border Style="{StaticResource ReadoutCell}" ToolTip="Wysłana × współczynnik opustu − pobrana: energia do wykorzystania (ujemna: brakuje do pokrycia poboru).">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Rectangle Fill="{StaticResource Brush.FreeToUse}"/>
+                                <TextBlock Text="PO OPUŚCIE" Style="{StaticResource ReadoutLabel}"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource ReadoutValue}">
+                                <Run Text="{Binding CalculationEnergyResults.FreeToUseAfterBalancing, Mode=OneWay, StringFormat=N0, FallbackValue='–'}"/><Run Text=" kWh" FontSize="11" Foreground="{StaticResource Brush.TextMuted}"/>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource ReadoutSub}" Text="{Binding CalculationEnergyResults.FreeToUseBeforeBalancing, StringFormat=przed bil. {0:N0}, FallbackValue=''}"/>
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+            </Border>
+
+            <TabControl Grid.Row="1">
+                <TabItem Header="ENERGIA">
+                    <customcontrols:Charts Calculations="{Binding PowerCalculation}" Options="{Binding ChartOptions}" Margin="4,6,8,0"/>
                 </TabItem>
-                <TabItem Header="Net-billing (RCE / RCEm)">
+                <TabItem Header="NET-BILLING  RCE / RCEm">
                     <customcontrols:NetBillingView DataContext="{Binding NetBilling}"/>
                 </TabItem>
             </TabControl>
-            <Border Background="#66222222" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
-                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <customcontrols:LoadingSpinner Width="50" Height="50"/>
-                </StackPanel>
+
+            <Border Grid.RowSpan="2" Background="{StaticResource Brush.Overlay}" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+                <customcontrols:LoadingSpinner Width="50" Height="50" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
         </Grid>
-    </DockPanel>
+
+        <!-- Status bar -->
+        <Border Grid.Row="1" Grid.ColumnSpan="2" Background="{StaticResource Brush.Rail}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,1,0,0"
+                Padding="14,4" TextElement.FontFamily="{StaticResource Font.Mono}" TextElement.FontSize="11" TextElement.Foreground="{StaticResource Brush.TextMuted}">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="● " Foreground="{StaticResource Brush.Ok}"/>
+                <TextBlock Text="{Binding Records.Count, StringFormat={}{0:N0} godzin danych w zakresie}"/>
+                <TextBlock Margin="20,0,0,0">
+                    <TextBlock.Text>
+                        <MultiBinding StringFormat="{}{0:dd.MM.yyyy} – {1:dd.MM.yyyy}">
+                            <Binding Path="DateFrom"/>
+                            <Binding Path="DateTo"/>
+                        </MultiBinding>
+                    </TextBlock.Text>
+                </TextBlock>
+            </StackPanel>
+        </Border>
+    </Grid>
 </Window>

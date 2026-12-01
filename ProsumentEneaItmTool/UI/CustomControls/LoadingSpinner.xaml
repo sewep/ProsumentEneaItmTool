@@ -7,11 +7,11 @@
              mc:Ignorable="d" 
              d:DesignHeight="100" d:DesignWidth="100">
     <UserControl.Resources>
-        <Color x:Key="FilledColor" A="255" B="0" R="0" G="0"/>
-        <Color x:Key="UnfilledColor" A="0" B="121" R="22" G="57"/>
+        <Color x:Key="FilledColor" A="255" R="240" G="168" B="48"/>
+        <Color x:Key="UnfilledColor" A="0" R="240" G="168" B="48"/>
 
         <Style x:Key="BusyAnimationStyle" TargetType="Control">
-            <Setter Property="Background" Value="#7F000000"/>
+            <Setter Property="Background" Value="Transparent"/>
 
             <Setter Property="Template">
                 <Setter.Value>

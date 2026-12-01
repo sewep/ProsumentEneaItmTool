@@ -8,7 +8,8 @@
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="800">
     <DockPanel>
-        <Label x:Name="PointInfo" DockPanel.Dock="Bottom" Content=""/>
+        <Label x:Name="PointInfo" DockPanel.Dock="Bottom" Content="" Padding="8,4" MinHeight="24"
+               FontFamily="{StaticResource Font.Mono}" FontSize="11" Foreground="{StaticResource Brush.TextDim}"/>
         
         <ScottPlot:WpfPlot x:Name="WpfPlot"/>
 
