@@ -1,4 +1,5 @@
 ﻿using ProsumentEneaItmTool.Domain;
+using ProsumentEneaItmTool.Model.Billing;
 using ProsumentEneaItmTool.Model.Calculations;
 using ProsumentEneaItmTool.Model.DataBase;
 using ProsumentEneaItmTool.Model.Export;
@@ -85,6 +86,18 @@ namespace ProsumentEneaItmTool.Tests.UI
             }
         }
 
+        internal sealed class FakeBillingStore : IBillingStore
+        {
+            public BillingSettings Settings { get; set; } = new();
+            public List<TariffPrices> Prices { get; } = [TariffPrices.Default2025()];
+
+            public Task<BillingSettings> GetSettingsAsync() => Task.FromResult(Settings);
+            public Task SaveSettingsAsync(BillingSettings settings) => Task.CompletedTask;
+            public Task<List<TariffPrices>> GetPricesAsync() => Task.FromResult(Prices.ToList());
+            public Task<int> SavePricesAsync(TariffPrices prices) => Task.FromResult(prices.Id);
+            public Task DeletePricesAsync(int id) => Task.CompletedTask;
+        }
+
         internal sealed class FakePriceStore : IMarketPriceStore
         {
             public List<RcePrice> Rce { get; } = [];
@@ -146,7 +159,7 @@ namespace ProsumentEneaItmTool.Tests.UI
 
         private async Task<MainWindowVM> CreateAsync()
         {
-            var vm = new MainWindowVM(_loader, _data, _data, new PowerCalculation(), _dialogs, _exporter, new NetBillingVM(_prices, new FakeUpdater(), _dialogs));
+            var vm = new MainWindowVM(_loader, _data, _data, new PowerCalculation(), _dialogs, _exporter, new NetBillingVM(_prices, new FakeUpdater(), _dialogs), new BillingVM(new FakeBillingStore(), _prices, _dialogs));
             await vm.Initialization;
             return vm;
         }
@@ -173,6 +186,26 @@ namespace ProsumentEneaItmTool.Tests.UI
                 Assert.That(vm.Records, Has.Count.EqualTo(2));
                 Assert.That(vm.CalculationEnergyResults.ConsumedAfterBalancing, Is.EqualTo(3));
                 Assert.That(vm.IsBusy, Is.False);
+            });
+        }
+
+        [Test]
+        public async Task Billing_UsesAllDataAndTheOpustCoefficient()
+        {
+            _data.Stored.Add(Record(new DateTime(2024, 1, 1, 10, 0, 0), 1));
+            _data.Stored.Add(Record(new DateTime(2025, 3, 1, 10, 0, 0), 2));
+
+            var vm = await CreateAsync();
+            vm.DateFrom = new DateTime(2025, 1, 1);
+            await vm.Initialization;
+            vm.FreeEnergyCoefficient = 0.7;
+
+            Assert.Multiple(() =>
+            {
+                // Default settings: 12-month periods with a reading on 1.01.
+                Assert.That(vm.Billing.Periods.Select(x => x.Period.Start), Is.EqualTo(new[] { new DateTime(2025, 1, 1), new DateTime(2024, 1, 1) }));
+                Assert.That(vm.Billing.Periods.Sum(x => x.Period.ConsumedKwh), Is.EqualTo(3));
+                Assert.That(vm.Billing.NetMeteringCoefficient, Is.EqualTo(0.7));
             });
         }
 

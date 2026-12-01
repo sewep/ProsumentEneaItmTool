@@ -24,6 +24,18 @@ Zakładka **Net-billing (RCE / RCEm)** szacuje wartość energii oddanej do siec
 
 To szacunek: depozyt pokrywa tylko opłaty za energię, jest ważny 12 miesięcy, a szczegóły rozliczenia zależą od umowy ze sprzedawcą.
 
+## Rachunek
+
+Zakładka **Rachunek** liczy kwotę do zapłaty w każdym okresie rozliczeniowym, na podstawie wszystkich zaimportowanych danych i cennika z faktury.
+
+- **Ustawienia:** system rozliczeń (opusty albo net-billing), taryfa Enea Operator (G11, G12, G12w, G12as), długość okresu rozliczeniowego (1, 2, 6 lub 12 miesięcy) i dzień dowolnego odczytu rozliczeniowego z faktury.
+- **Opusty:** rozliczana jest energia wysłana nie wcześniej niż 365 dni przed dniem odczytu, najstarsza pierwsza. Starsza nadwyżka przepada; tabela pokazuje, ile przepadło, a podsumowanie, ile przepadnie przy najbliższym odczycie. W taryfach dwustrefowych opust może być liczony w strefach albo łącznie.
+- **Net-billing:** pobrana energia według cennika, depozyt z cen RCE albo RCEm (z zakładki Net-billing) pokrywa tylko opłatę za energię i jest ważny 12 miesięcy.
+- **Strefy:** godziny stref według wyciągu z taryfy Enea Operator; licznik nie zmienia czasu, więc latem strefy są godzinę później na zegarze. Dla G12 można wybrać godziny strefy nocnej.
+- **Cennik:** stawki netto z faktury, każdy cennik obowiązuje od podanego dnia. Startowe stawki to dystrybucja Enea Operator 2025 i cena energii 0,50 zł/kWh, do sprawdzenia z fakturą.
+
+Okres w toku jest liczony z danych do dnia ostatniego importu, bez prognozy dalszych miesięcy.
+
 ## Instalacja
 
 Pobierz najnowsze wydanie z zakładki [Releases](https://github.com/sewep/ProsumentEneaItmTool/releases):

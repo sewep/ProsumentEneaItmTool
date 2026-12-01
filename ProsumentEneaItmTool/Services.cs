@@ -2,6 +2,7 @@
 using System.Net.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using ProsumentEneaItmTool.Model.Billing;
 using ProsumentEneaItmTool.Model.Calculations;
 using ProsumentEneaItmTool.Model.DataBase;
 using ProsumentEneaItmTool.Model.Export;
@@ -34,6 +35,9 @@ namespace ProsumentEneaItmTool
             services.AddTransient<IMarketPriceStore, MarketPriceStore>();
             services.AddTransient<IRcePriceUpdater, RcePriceUpdater>();
             services.AddTransient<NetBillingVM>();
+
+            services.AddTransient<IBillingStore, BillingStore>();
+            services.AddTransient<BillingVM>();
 
             return services;
         }

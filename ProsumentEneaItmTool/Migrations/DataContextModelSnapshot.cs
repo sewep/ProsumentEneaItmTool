@@ -17,6 +17,40 @@ namespace ProsumentEneaItmTool.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.13");
 
+            modelBuilder.Entity("ProsumentEneaItmTool.Domain.BillingSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DepositPrice")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("G12AfternoonStart")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("G12NightStart")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PeriodMonths")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("SettlementReading")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("System")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Tariff")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ZoneBalancing")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BillingSettings");
+                });
+
             modelBuilder.Entity("ProsumentEneaItmTool.Domain.ImportFileRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -69,6 +103,59 @@ namespace ProsumentEneaItmTool.Migrations
                     b.HasKey("Month");
 
                     b.ToTable("RcemPrices");
+                });
+
+            modelBuilder.Entity("ProsumentEneaItmTool.Domain.TariffPrices", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Capacity")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Cogeneration")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("EnergyHigh")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("EnergyLow")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("NetworkFixed")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("NetworkHigh")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("NetworkLow")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Oze")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Quality")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Subscription")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Trade")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Transition")
+                        .HasColumnType("REAL");
+
+                    b.Property<DateTime>("ValidFrom")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("VatPercent")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TariffPrices");
                 });
 #pragma warning restore 612, 618
         }

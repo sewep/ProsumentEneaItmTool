@@ -36,7 +36,8 @@ namespace ProsumentEneaItmTool.UI
                             IPowerCalculation powerCalculation,
                             IUserDialogs userDialogs,
                             ICsvExporter csvExporter,
-                            NetBillingVM netBilling)
+                            NetBillingVM netBilling,
+                            BillingVM billing)
         {
             _fileEneaCsvLoader = fileEneaCsvLoader;
             _energyDataExtractor = energyDataExtractor;
@@ -45,6 +46,24 @@ namespace ProsumentEneaItmTool.UI
             _userDialogs = userDialogs;
             _csvExporter = csvExporter;
             NetBilling = netBilling;
+            Billing = billing;
+            Billing.NetMeteringCoefficient = _powerCalculation.FreeEnergyCoefficient;
+            Billing.DepositCoefficient = NetBilling.DepositCoefficient;
+            NetBilling.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(NetBillingVM.DepositCoefficient))
+                {
+                    Billing.DepositCoefficient = NetBilling.DepositCoefficient;
+                }
+            };
+            // Downloaded RCE prices change the net-billing deposit.
+            NetBilling.ResultUpdated += (_, _) =>
+            {
+                if (Billing.IsNetBilling)
+                {
+                    _ = Billing.RefreshMarketPricesAsync();
+                }
+            };
 
             // A year of hourly data is easier to read and faster to draw by days.
             _powerCalculation.Aggregation = Aggregation.Day;
@@ -56,7 +75,7 @@ namespace ProsumentEneaItmTool.UI
             SetLastYearCommand = new AsyncRelayCommand(() => RunAsync(SetLastYearAsync), () => !IsBusy);
             SetEntireEnteredTimePeriodCommand = new AsyncRelayCommand(() => RunAsync(SelectFullDateRangesAsync), () => !IsBusy);
 
-            Initialization = RunAsync(SelectFullDateRangesAsync);
+            Initialization = RunAsync(InitializeAsync);
         }
 
         /// <summary>
@@ -125,6 +144,7 @@ namespace ProsumentEneaItmTool.UI
                 _powerCalculation.FreeEnergyCoefficient = value;
                 OnPropertyChanged();
                 Recalculate();
+                Billing.NetMeteringCoefficient = value;
             }
         }
 
@@ -133,6 +153,8 @@ namespace ProsumentEneaItmTool.UI
         public ChartOptions ChartOptions { get; } = new();
 
         public NetBillingVM NetBilling { get; }
+
+        public BillingVM Billing { get; }
 
         public Aggregation Aggregation
         {
@@ -204,6 +226,7 @@ namespace ProsumentEneaItmTool.UI
             {
                 await RunDataBaseAsync(() => _energyDataUpdater.AddOrUpdateDataAsync(parseResult.Records.ToList()));
                 await SelectFullDateRangesAsync();
+                await ReloadBillingAsync();
             });
         }
 
@@ -250,7 +273,24 @@ namespace ProsumentEneaItmTool.UI
             {
                 await RunDataBaseAsync(_energyDataUpdater.ClearAllDataAsync);
                 await SelectFullDateRangesAsync();
+                await ReloadBillingAsync();
             });
+        }
+
+        private async Task InitializeAsync()
+        {
+            await SelectFullDateRangesAsync();
+            await Billing.LoadAsync();
+            await ReloadBillingAsync();
+        }
+
+        /// <summary>
+        /// The bills need all imported data, not only the selected range.
+        /// </summary>
+        private async Task ReloadBillingAsync()
+        {
+            var records = await RunDataBaseAsync(_energyDataExtractor.GetAllItemsAsync);
+            await Billing.UpdateAsync(records);
         }
 
         private async Task SetLastYearAsync()

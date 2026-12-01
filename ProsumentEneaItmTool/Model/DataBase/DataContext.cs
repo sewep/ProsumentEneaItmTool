@@ -15,6 +15,16 @@ namespace ProsumentEneaItmTool.Model.DataBase
         public DbSet<RcePrice> RcePrices => Set<RcePrice>();
 
         public DbSet<RcemPrice> RcemPrices => Set<RcemPrice>();
+
+        public DbSet<BillingSettings> BillingSettings => Set<BillingSettings>();
+
+        public DbSet<TariffPrices> TariffPrices => Set<TariffPrices>();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            // The settings are a single row with a fixed key.
+            modelBuilder.Entity<BillingSettings>().Property(x => x.Id).ValueGeneratedNever();
+        }
     }
 
     /// <summary>

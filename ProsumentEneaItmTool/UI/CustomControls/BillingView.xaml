@@ -1,0 +1,295 @@
+﻿<UserControl x:Class="ProsumentEneaItmTool.UI.CustomControls.BillingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:ui="clr-namespace:ProsumentEneaItmTool.UI"
+             xmlns:utils="clr-namespace:ProsumentEneaItmTool.UI.Utils"
+             d:DataContext="{d:DesignInstance Type=ui:BillingVM}"
+             mc:Ignorable="d"
+             d:DesignHeight="600" d:DesignWidth="900">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <utils:EnumEqualsConverter x:Key="Equals"/>
+        <utils:BindingProxy x:Key="Proxy" Data="{Binding}"/>
+
+        <Style TargetType="Border" x:Key="ReadoutCell">
+            <Setter Property="BorderBrush" Value="{StaticResource Brush.Line}"/>
+            <Setter Property="BorderThickness" Value="1,0,0,0"/>
+            <Setter Property="Padding" Value="14,8,14,8"/>
+        </Style>
+        <Style TargetType="TextBlock" x:Key="Value">
+            <Setter Property="FontFamily" Value="{StaticResource Font.Mono}"/>
+            <Setter Property="FontSize" Value="19"/>
+            <Setter Property="Foreground" Value="{StaticResource Brush.TextStrong}"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+        <Style TargetType="StackPanel" x:Key="Setting">
+            <Setter Property="Margin" Value="0,0,22,8"/>
+        </Style>
+        <Style TargetType="TextBlock" x:Key="SettingLabel" BasedOn="{StaticResource SectionLabel}">
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+        <Style TargetType="RadioButton" BasedOn="{StaticResource Segment}">
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="MinWidth" Value="52"/>
+        </Style>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!-- Settings -->
+        <WrapPanel DockPanel.Dock="Top" Margin="14,10,14,2">
+            <StackPanel Style="{StaticResource Setting}">
+                <TextBlock Text="SYSTEM ROZLICZEŃ" Style="{StaticResource SettingLabel}"/>
+                <Border Style="{StaticResource SegmentGroup}">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="Opusty" GroupName="System"
+                                     IsChecked="{Binding System, Converter={StaticResource Equals}, ConverterParameter=NetMetering}"
+                                     ToolTip="System opustów (net-metering): energia wysłana × współczynnik opustu pokrywa pobraną, przez 365 dni"/>
+                        <RadioButton Content="Net-billing" GroupName="System"
+                                     IsChecked="{Binding System, Converter={StaticResource Equals}, ConverterParameter=NetBilling}"
+                                     ToolTip="Energia wysłana trafia do depozytu prosumenckiego według cen rynkowych, ważnego 12 miesięcy"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Style="{StaticResource Setting}">
+                <TextBlock Text="TARYFA" Style="{StaticResource SettingLabel}"/>
+                <Border Style="{StaticResource SegmentGroup}">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="G11" GroupName="Tariff" IsChecked="{Binding Tariff, Converter={StaticResource Equals}, ConverterParameter=G11}"
+                                     ToolTip="Jedna cena przez całą dobę"/>
+                        <RadioButton Content="G12" GroupName="Tariff" IsChecked="{Binding Tariff, Converter={StaticResource Equals}, ConverterParameter=G12}"
+                                     ToolTip="Strefa nocna: 2 godziny po południu i 8 godzin w nocy (godziny ustala Enea Operator)"/>
+                        <RadioButton Content="G12w" GroupName="Tariff" IsChecked="{Binding Tariff, Converter={StaticResource Equals}, ConverterParameter=G12w}"
+                                     ToolTip="Strefa szczytowa w dni robocze 6–21; noce, weekendy i święta poza szczytem"/>
+                        <RadioButton Content="G12as" GroupName="Tariff" IsChecked="{Binding Tariff, Converter={StaticResource Equals}, ConverterParameter=G12as}"
+                                     ToolTip="Strefa dzienna 6–22, nocna 22–6. Specjalna stawka nocna zależna od zużycia z poprzedniego roku nie jest liczona."/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Style="{StaticResource Setting}">
+                <TextBlock Text="OKRES ROZLICZENIOWY" Style="{StaticResource SettingLabel}"/>
+                <Border Style="{StaticResource SegmentGroup}">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="1 mies." GroupName="Period" IsChecked="{Binding PeriodMonths, Converter={StaticResource Equals}, ConverterParameter=1}"/>
+                        <RadioButton Content="2 mies." GroupName="Period" IsChecked="{Binding PeriodMonths, Converter={StaticResource Equals}, ConverterParameter=2}"/>
+                        <RadioButton Content="6 mies." GroupName="Period" IsChecked="{Binding PeriodMonths, Converter={StaticResource Equals}, ConverterParameter=6}"/>
+                        <RadioButton Content="12 mies." GroupName="Period" IsChecked="{Binding PeriodMonths, Converter={StaticResource Equals}, ConverterParameter=12}"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Style="{StaticResource Setting}">
+                <TextBlock Text="DZIEŃ ODCZYTU ROZLICZENIOWEGO" Style="{StaticResource SettingLabel}"/>
+                <DatePicker SelectedDate="{Binding SettlementReading}" Width="150"
+                            ToolTip="Data dowolnego odczytu rozliczeniowego z faktury Enea. Kolejne odczyty są co okres rozliczeniowy od tej daty."/>
+            </StackPanel>
+
+            <StackPanel Style="{StaticResource Setting}" Visibility="{Binding ShowZoneBalancing, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="OPUST W STREFACH" Style="{StaticResource SettingLabel}"/>
+                <Border Style="{StaticResource SegmentGroup}">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="W strefach" GroupName="Balancing"
+                                     IsChecked="{Binding ZoneBalancing, Converter={StaticResource Equals}, ConverterParameter=PerZone}"
+                                     ToolTip="Najpierw nadwyżka z tej samej strefy, reszta pokrywa drugą strefę (najpierw droższą w dystrybucji)"/>
+                        <RadioButton Content="Łącznie" GroupName="Balancing"
+                                     IsChecked="{Binding ZoneBalancing, Converter={StaticResource Equals}, ConverterParameter=Joint}"
+                                     ToolTip="Cała energia razem; do zapłaty dzielone między strefy w proporcji do poboru"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Style="{StaticResource Setting}" Visibility="{Binding IsG12, Converter={StaticResource BoolToVis}}"
+                        ToolTip="Godziny strefy nocnej G12 według czasu zimowego (licznik nie zmienia czasu). Sprawdź je na fakturze albo u Enea Operator.">
+                <TextBlock Text="STREFA NOCNA G12" Style="{StaticResource SettingLabel}"/>
+                <StackPanel Orientation="Horizontal">
+                    <Border Style="{StaticResource SegmentGroup}">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Content="13–15" GroupName="Afternoon" IsChecked="{Binding G12AfternoonStart, Converter={StaticResource Equals}, ConverterParameter=13}"/>
+                            <RadioButton Content="14–16" GroupName="Afternoon" IsChecked="{Binding G12AfternoonStart, Converter={StaticResource Equals}, ConverterParameter=14}"/>
+                            <RadioButton Content="15–17" GroupName="Afternoon" IsChecked="{Binding G12AfternoonStart, Converter={StaticResource Equals}, ConverterParameter=15}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SegmentGroup}" Margin="6,0,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Content="22–6" GroupName="Night" IsChecked="{Binding G12NightStart, Converter={StaticResource Equals}, ConverterParameter=22}"/>
+                            <RadioButton Content="23–7" GroupName="Night" IsChecked="{Binding G12NightStart, Converter={StaticResource Equals}, ConverterParameter=23}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Style="{StaticResource Setting}" Visibility="{Binding IsNetBilling, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="CENA DEPOZYTU" Style="{StaticResource SettingLabel}"/>
+                <Border Style="{StaticResource SegmentGroup}">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="RCE" GroupName="Deposit" IsChecked="{Binding DepositPrice, Converter={StaticResource Equals}, ConverterParameter=Rce}"
+                                     ToolTip="Godzinowe ceny RCE (pobierane w zakładce Net-billing)"/>
+                        <RadioButton Content="RCEm" GroupName="Deposit" IsChecked="{Binding DepositPrice, Converter={StaticResource Equals}, ConverterParameter=Rcem}"
+                                     ToolTip="Miesięczne ceny RCEm (wpisywane w zakładce Net-billing)"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </WrapPanel>
+
+        <!-- Summary -->
+        <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,1,0,1" Margin="0,4,0,0">
+            <UniformGrid Columns="4">
+                <Border Style="{StaticResource ReadoutCell}" BorderThickness="0"
+                        ToolTip="Kwota brutto za okres w toku, policzona z danych zaimportowanych do tej pory (bez prognozy dalszych miesięcy)">
+                    <StackPanel>
+                        <TextBlock Text="BIEŻĄCY OKRES DO ZAPŁATY" Style="{StaticResource ReadoutLabel}"/>
+                        <TextBlock Style="{StaticResource Value}">
+                            <Run Text="{Binding CurrentGrossText, Mode=OneWay}"/><Run Text=" zł" FontSize="11" Foreground="{StaticResource Brush.TextMuted}"/>
+                        </TextBlock>
+                        <TextBlock Text="{Binding CurrentSubText}" Style="{StaticResource ReadoutSub}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource ReadoutCell}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding SurplusLabel}" Style="{StaticResource ReadoutLabel}"/>
+                        <TextBlock Style="{StaticResource Value}">
+                            <Run Text="{Binding SurplusValueText, Mode=OneWay}"/><Run Text="{Binding SurplusUnit, Mode=OneWay}" FontSize="11" Foreground="{StaticResource Brush.TextMuted}"/>
+                        </TextBlock>
+                        <TextBlock Text="po ostatnim rozliczeniu w tabeli" Style="{StaticResource ReadoutSub}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource ReadoutCell}"
+                        ToolTip="Nadwyżka starsza niż 365 dni (opusty) albo depozyt starszy niż 12 miesięcy (net-billing) w dniu odczytu nie zostanie rozliczona">
+                    <StackPanel>
+                        <TextBlock Text="{Binding ExpiringLabel}" Style="{StaticResource ReadoutLabel}"/>
+                        <TextBlock Style="{StaticResource Value}" Foreground="{StaticResource Brush.Danger}">
+                            <Run Text="{Binding ExpiringValueText, Mode=OneWay}"/><Run Text="{Binding SurplusUnit, Mode=OneWay}" FontSize="11" Foreground="{StaticResource Brush.TextMuted}"/>
+                        </TextBlock>
+                        <TextBlock Text="jeśli nie zostanie wcześniej zużyta" Style="{StaticResource ReadoutSub}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource ReadoutCell}">
+                    <StackPanel>
+                        <TextBlock Text="OSTATNI ROZLICZONY OKRES" Style="{StaticResource ReadoutLabel}"/>
+                        <TextBlock Style="{StaticResource Value}">
+                            <Run Text="{Binding LastSettledGrossText, Mode=OneWay}"/><Run Text=" zł" FontSize="11" Foreground="{StaticResource Brush.TextMuted}"/>
+                        </TextBlock>
+                        <TextBlock Text="{Binding LastSettledSubText}" Style="{StaticResource ReadoutSub}"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Status}" Style="{StaticResource HintText}" Foreground="{StaticResource Brush.Accent}" Margin="14,6,14,0"/>
+
+        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource HintText}" FontSize="11" Margin="14,6,14,8"
+                   Text="Szacunek rachunku z cennika i zaimportowanych danych, bez prognozy. Opusty: rozliczana jest energia wysłana nie wcześniej niż 365 dni przed odczytem, najstarsza pierwsza; opust zwalnia z opłat za energię i zmiennych opłat dystrybucyjnych. Net-billing: depozyt pokrywa tylko energię i jest ważny 12 miesięcy (zwrot nadpłaty nie jest liczony). Opłaty stałe w okresie w toku do dnia ostatnich danych. Faktura Enea może się różnić zaokrągleniami i sposobem podziału okresów."/>
+
+        <Grid Margin="10,8,8,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="3*"/>
+                <RowDefinition Height="8"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="2*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Settlement periods -->
+            <DataGrid ItemsSource="{Binding Periods}" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Okres rozliczeniowy" Binding="{Binding PeriodText}" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Stan" Binding="{Binding StateText}"/>
+                    <DataGridTextColumn Header="Pobrana&#10;[kWh]" Binding="{Binding Period.ConsumedKwh, StringFormat=N0}" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Wysłana&#10;[kWh]" Binding="{Binding Period.FedKwh, StringFormat=N0}" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Opust&#10;[kWh]" Binding="{Binding Period.CreditKwh, StringFormat=N0}" ElementStyle="{StaticResource GridNumber}"
+                                        Visibility="{Binding Data.IsNetMetering, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>
+                    <DataGridTextColumn Header="Pokryto&#10;[kWh]" Binding="{Binding CoveredKwh, StringFormat=N0}" ElementStyle="{StaticResource GridNumber}"
+                                        Visibility="{Binding Data.IsNetMetering, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>
+                    <DataGridTextColumn Header="w tym z wcześ-&#10;niejszych [kWh]" Binding="{Binding Period.CoveredFromEarlierKwh, StringFormat=N0}" ElementStyle="{StaticResource GridNumber}"
+                                        Visibility="{Binding Data.IsNetMetering, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>
+                    <DataGridTextColumn Header="Przepadło&#10;[kWh]" Binding="{Binding Period.ExpiredKwh, StringFormat=N0}" ElementStyle="{StaticResource GridNumber}"
+                                        Visibility="{Binding Data.IsNetMetering, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>
+                    <DataGridTextColumn Header="Nadwyżka&#10;po [kWh]" Binding="{Binding Period.SurplusAfterKwh, StringFormat=N0}" ElementStyle="{StaticResource GridNumber}"
+                                        Visibility="{Binding Data.IsNetMetering, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>
+                    <DataGridTextColumn Header="Do zapłaty&#10;[kWh]" Binding="{Binding Period.ToPayKwh, StringFormat=N0}" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Depozyt&#10;wpływ [zł]" Binding="{Binding Period.DepositAdded, StringFormat=N2}" ElementStyle="{StaticResource GridNumber}"
+                                        Visibility="{Binding Data.IsNetBilling, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>
+                    <DataGridTextColumn Header="Depozyt&#10;użyty [zł]" Binding="{Binding Period.DepositUsed, StringFormat=N2}" ElementStyle="{StaticResource GridNumber}"
+                                        Visibility="{Binding Data.IsNetBilling, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>
+                    <DataGridTextColumn Header="Depozyt&#10;przepadł [zł]" Binding="{Binding Period.DepositExpired, StringFormat=N2}" ElementStyle="{StaticResource GridNumber}"
+                                        Visibility="{Binding Data.IsNetBilling, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>
+                    <DataGridTextColumn Header="Depozyt&#10;po [zł]" Binding="{Binding Period.DepositAfter, StringFormat=N2}" ElementStyle="{StaticResource GridNumber}"
+                                        Visibility="{Binding Data.IsNetBilling, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>
+                    <DataGridTextColumn Header="Energia&#10;[zł]" Binding="{Binding Period.EnergyCost, StringFormat=N2}" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Dystrybucja&#10;zmienna [zł]" Binding="{Binding DistributionVariableCost, StringFormat=N2}" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Opłaty&#10;stałe [zł]" Binding="{Binding Period.FixedCost, StringFormat=N2}" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="VAT&#10;[zł]" Binding="{Binding Period.Vat, StringFormat=N2}" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Razem&#10;brutto [zł]" Binding="{Binding Period.Gross, StringFormat=N2}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource GridNumber}">
+                                <Setter Property="FontWeight" Value="Bold"/>
+                                <Setter Property="Foreground" Value="{StaticResource Brush.TextStrong}"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Price list -->
+            <Grid Grid.Row="2" Margin="0,4,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="CENNIK NETTO (Z FAKTURY ENEA)" Style="{StaticResource SectionLabel}" Margin="0"/>
+                    <TextBlock Style="{StaticResource HintText}" FontSize="11"
+                               Text="Każdy wiersz obowiązuje od podanego dnia do następnego. Startowe stawki: dystrybucja Enea Operator 2025 (G11, 3 fazy, okres 12 mies., zużycie ponad 2800 kWh) i cena energii 0,50 zł/kWh – sprawdź je z fakturą."/>
+                </StackPanel>
+                <Button Grid.Column="1" Content="Dodaj cennik" Command="{Binding AddPricesCommand}" Margin="10,0,0,0" Padding="12,0"
+                        ToolTip="Kopia najnowszego cennika od pierwszego dnia przyszłego miesiąca"/>
+                <Button Grid.Column="2" Content="Usuń" Command="{Binding RemovePricesCommand}" Style="{StaticResource DangerButton}" Margin="6,0,0,0" Padding="12,0"
+                        ToolTip="Usuwa zaznaczony cennik"/>
+            </Grid>
+
+            <DataGrid Grid.Row="3" ItemsSource="{Binding Prices}" SelectedItem="{Binding SelectedPrices}" AutoGenerateColumns="False"
+                      CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" SelectionUnit="FullRow">
+                <DataGrid.Resources>
+                    <Style TargetType="TextBox" x:Key="Editor" BasedOn="{StaticResource GridCellEditor}">
+                        <Setter Property="Validation.ErrorTemplate" Value="{StaticResource ValidationFrame}"/>
+                    </Style>
+                </DataGrid.Resources>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Od dnia" Binding="{Binding ValidFrom, StringFormat=dd.MM.yyyy, ValidatesOnExceptions=True}"
+                                        ElementStyle="{StaticResource GridNumber}" EditingElementStyle="{StaticResource Editor}"/>
+                    <DataGridTextColumn Header="Energia&#10;[zł/kWh]" Binding="{Binding EnergyHigh, StringFormat=F4, ValidatesOnExceptions=True}"
+                                        ElementStyle="{StaticResource GridNumber}" EditingElementStyle="{StaticResource Editor}"/>
+                    <DataGridTextColumn Header="Energia noc /&#10;poza szczytem" Binding="{Binding EnergyLow, StringFormat=F4, ValidatesOnExceptions=True}"
+                                        ElementStyle="{StaticResource GridNumber}" EditingElementStyle="{StaticResource Editor}"
+                                        Visibility="{Binding Data.HasTwoZones, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>
+                    <DataGridTextColumn Header="Sieciowa&#10;zmienna [zł/kWh]" Binding="{Binding NetworkHigh, StringFormat=F4, ValidatesOnExceptions=True}"
+                                        ElementStyle="{StaticResource GridNumber}" EditingElementStyle="{StaticResource Editor}"/>
+                    <DataGridTextColumn Header="Sieciowa zm. noc /&#10;poza szczytem" Binding="{Binding NetworkLow, StringFormat=F4, ValidatesOnExceptions=True}"
+                                        ElementStyle="{StaticResource GridNumber}" EditingElementStyle="{StaticResource Editor}"
+                                        Visibility="{Binding Data.HasTwoZones, Source={StaticResource Proxy}, Converter={StaticResource BoolToVis}}"/>
+                    <DataGridTextColumn Header="Jakościowa&#10;[zł/kWh]" Binding="{Binding Quality, StringFormat=F4, ValidatesOnExceptions=True}"
+                                        ElementStyle="{StaticResource GridNumber}" EditingElementStyle="{StaticResource Editor}"/>
+                    <DataGridTextColumn Header="OZE&#10;[zł/kWh]" Binding="{Binding Oze, StringFormat=F4, ValidatesOnExceptions=True}"
+                                        ElementStyle="{StaticResource GridNumber}" EditingElementStyle="{StaticResource Editor}"/>
+                    <DataGridTextColumn Header="Kogeneracyjna&#10;[zł/kWh]" Binding="{Binding Cogeneration, StringFormat=F4, ValidatesOnExceptions=True}"
+                                        ElementStyle="{StaticResource GridNumber}" EditingElementStyle="{StaticResource Editor}"/>
+                    <DataGridTextColumn Header="Sieciowa stała&#10;[zł/m-c]" Binding="{Binding NetworkFixed, StringFormat=F2, ValidatesOnExceptions=True}"
+                                        ElementStyle="{StaticResource GridNumber}" EditingElementStyle="{StaticResource Editor}"/>
+                    <DataGridTextColumn Header="Przejściowa&#10;[zł/m-c]" Binding="{Binding Transition, StringFormat=F2, ValidatesOnExceptions=True}"
+                                        ElementStyle="{StaticResource GridNumber}" EditingElementStyle="{StaticResource Editor}"/>
+                    <DataGridTextColumn Header="Abonamentowa&#10;[zł/m-c]" Binding="{Binding Subscription, StringFormat=F2, ValidatesOnExceptions=True}"
+                                        ElementStyle="{StaticResource GridNumber}" EditingElementStyle="{StaticResource Editor}"/>
+                    <DataGridTextColumn Header="Mocowa&#10;[zł/m-c]" Binding="{Binding Capacity, StringFormat=F2, ValidatesOnExceptions=True}"
+                                        ElementStyle="{StaticResource GridNumber}" EditingElementStyle="{StaticResource Editor}"/>
+                    <DataGridTextColumn Header="Handlowa&#10;[zł/m-c]" Binding="{Binding Trade, StringFormat=F2, ValidatesOnExceptions=True}"
+                                        ElementStyle="{StaticResource GridNumber}" EditingElementStyle="{StaticResource Editor}"/>
+                    <DataGridTextColumn Header="VAT&#10;[%]" Binding="{Binding VatPercent, StringFormat=F0, ValidatesOnExceptions=True}"
+                                        ElementStyle="{StaticResource GridNumber}" EditingElementStyle="{StaticResource Editor}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+    </DockPanel>
+</UserControl>
