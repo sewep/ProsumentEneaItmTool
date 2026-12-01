@@ -226,6 +226,9 @@
                 <TabItem Header="RACHUNEK">
                     <customcontrols:BillingView DataContext="{Binding Billing}"/>
                 </TabItem>
+                <TabItem Header="FAKTURY">
+                    <customcontrols:InvoicesView DataContext="{Binding Invoices}"/>
+                </TabItem>
                 <TabItem Header="MAGAZYN ENERGII">
                     <customcontrols:StorageView DataContext="{Binding Storage}"/>
                 </TabItem>

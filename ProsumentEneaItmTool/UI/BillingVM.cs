@@ -520,6 +520,29 @@ namespace ProsumentEneaItmTool.UI
         /// <summary>
         /// Input for comparing the settlement systems, with a copy of the current settings and prices.
         /// </summary>
+        /// <summary>
+        /// All records and the billing input for them with the readings changed to the given day and period length,
+        /// to calculate the bill for exactly the period of an invoice. A snapshot, safe to use off the UI thread.
+        /// </summary>
+        public (IReadOnlyList<ImportFileRecord> Records, Func<DateTime, int, BillingInput> InputFor) CreateInvoiceSnapshot()
+        {
+            var records = _records;
+            var settings = _settings.Copy();
+            var prices = Prices.Select(x => x.Prices.Copy()).ToList();
+            var rce = _rceByHour;
+            var rcem = _rcemByMonth;
+            var netMeteringCoefficient = NetMeteringCoefficient;
+            var depositCoefficient = DepositCoefficient;
+
+            return (records, (reading, months) =>
+            {
+                var periodSettings = settings.Copy();
+                periodSettings.SettlementReading = reading;
+                periodSettings.PeriodMonths = months;
+                return CreateInput(records, periodSettings, prices, rce, rcem, netMeteringCoefficient, depositCoefficient, out _);
+            });
+        }
+
         public ComparisonInput CreateComparisonInput(ComparisonWindow window, double dynamicMargin) => new()
         {
             Records = _records,

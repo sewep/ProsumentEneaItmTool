@@ -20,10 +20,13 @@ namespace ProsumentEneaItmTool.Model.DataBase
 
         public DbSet<TariffPrices> TariffPrices => Set<TariffPrices>();
 
+        public DbSet<Invoice> Invoices => Set<Invoice>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // The settings are a single row with a fixed key.
             modelBuilder.Entity<BillingSettings>().Property(x => x.Id).ValueGeneratedNever();
+            modelBuilder.Entity<Invoice>().Ignore(x => x.End);
         }
     }
 

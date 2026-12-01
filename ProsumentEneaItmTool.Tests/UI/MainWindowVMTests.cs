@@ -134,6 +134,26 @@ namespace ProsumentEneaItmTool.Tests.UI
             }
         }
 
+        internal sealed class FakeInvoiceStore : IInvoiceStore
+        {
+            public List<Invoice> Stored { get; } = [];
+
+            public Task<List<Invoice>> GetAllAsync() => Task.FromResult(Stored.OrderBy(x => x.From).ToList());
+
+            public Task<int> AddAsync(Invoice invoice)
+            {
+                invoice.Id = Stored.Count + 1;
+                Stored.Add(invoice);
+                return Task.FromResult(invoice.Id);
+            }
+
+            public Task DeleteAsync(int id)
+            {
+                Stored.RemoveAll(x => x.Id == id);
+                return Task.CompletedTask;
+            }
+        }
+
         internal sealed class FakeUpdater : IRcePriceUpdater
         {
             public Func<DateTime, DateTime, int> OnDownload { get; set; } = (_, _) => 0;
@@ -147,6 +167,7 @@ namespace ProsumentEneaItmTool.Tests.UI
         private FakeData _data = null!;
         private FakeDialogs _dialogs = null!;
         private FakeExporter _exporter = null!;
+        private FakeInvoiceStore _invoices = null!;
 
         [SetUp]
         public void SetUp()
@@ -156,13 +177,15 @@ namespace ProsumentEneaItmTool.Tests.UI
             _dialogs = new FakeDialogs();
             _exporter = new FakeExporter();
             _prices = new FakePriceStore();
+            _invoices = new FakeInvoiceStore();
         }
 
         private async Task<MainWindowVM> CreateAsync()
         {
             var billing = new BillingVM(new FakeBillingStore(), _prices, _dialogs);
             var vm = new MainWindowVM(_loader, _data, _data, new PowerCalculation(), _dialogs, _exporter,
-                new NetBillingVM(_prices, new FakeUpdater(), _dialogs), billing, new StorageVM(billing, _dialogs), new ComparisonVM(billing, new FakeUpdater(), _dialogs), new ShiftVM(billing, _dialogs), new AnalysisVM());
+                new NetBillingVM(_prices, new FakeUpdater(), _dialogs), billing, new StorageVM(billing, _dialogs), new ComparisonVM(billing, new FakeUpdater(), _dialogs), new ShiftVM(billing, _dialogs), new AnalysisVM(),
+                new InvoicesVM(billing, _invoices, _dialogs));
             await vm.Initialization;
             return vm;
         }
@@ -206,6 +229,47 @@ namespace ProsumentEneaItmTool.Tests.UI
                 Assert.That(vm.HasDataGaps, Is.True);
                 Assert.That(vm.DataGapsSummary, Is.EqualTo("luki w danych: brak 2 godz."));
                 Assert.That(_dialogs.Informations.Single(), Does.Contain("01.01.2024 11:00 – 01.01.2024 13:00   brak danych, 2 godz."));
+            });
+        }
+
+        [Test]
+        public async Task Invoices_AddedInvoiceIsComparedWithTheData()
+        {
+            _data.Stored.Add(Record(new DateTime(2024, 1, 1, 10, 59, 0), 1));
+            _data.Stored.Add(Record(new DateTime(2024, 1, 1, 11, 59, 0), 1));
+            var vm = await CreateAsync();
+
+            vm.Invoices.NewFrom = new DateTime(2024, 1, 1);
+            vm.Invoices.NewTo = new DateTime(2024, 1, 1);
+            vm.Invoices.NewConsumedKwh = 3;
+            await vm.Invoices.AddCommand.ExecuteAsync(null);
+
+            var row = vm.Invoices.Rows.Single();
+            Assert.Multiple(() =>
+            {
+                Assert.That(_invoices.Stored, Has.Count.EqualTo(1));
+                Assert.That(row.Consumed.Invoice, Is.EqualTo(3));
+                Assert.That(row.Consumed.Calculated, Is.EqualTo(2));
+                Assert.That(row.Consumed.IsMarked, Is.True);
+                Assert.That(row.Fed.Invoice, Is.Null);
+                Assert.That(row.Fed.IsMarked, Is.False);
+                Assert.That(vm.Invoices.NewConsumedKwh, Is.Null);
+            });
+        }
+
+        [Test]
+        public async Task Invoices_WithoutValuesIsNotAdded()
+        {
+            var vm = await CreateAsync();
+
+            vm.Invoices.NewFrom = new DateTime(2024, 1, 1);
+            vm.Invoices.NewTo = new DateTime(2024, 1, 31);
+            await vm.Invoices.AddCommand.ExecuteAsync(null);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(_invoices.Stored, Is.Empty);
+                Assert.That(_dialogs.Informations.Single(), Does.Contain("co najmniej jedną wartość"));
             });
         }
 

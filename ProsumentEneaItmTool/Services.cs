@@ -43,6 +43,8 @@ namespace ProsumentEneaItmTool
             services.AddTransient<ComparisonVM>();
             services.AddTransient<ShiftVM>();
             services.AddTransient<AnalysisVM>();
+            services.AddTransient<IInvoiceStore, InvoiceStore>();
+            services.AddTransient<InvoicesVM>();
 
             return services;
         }

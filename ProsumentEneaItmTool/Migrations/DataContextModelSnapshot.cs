@@ -79,6 +79,35 @@ namespace ProsumentEneaItmTool.Migrations
                     b.ToTable("ImportedRecords");
                 });
 
+            modelBuilder.Entity("ProsumentEneaItmTool.Domain.Invoice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double?>("ConsumedKwh")
+                        .HasColumnType("REAL");
+
+                    b.Property<double?>("FedKwh")
+                        .HasColumnType("REAL");
+
+                    b.Property<DateTime>("From")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double?>("GrossAmount")
+                        .HasColumnType("REAL");
+
+                    b.Property<DateTime>("To")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double?>("ToPayKwh")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Invoices");
+                });
+
             modelBuilder.Entity("ProsumentEneaItmTool.Domain.RcePrice", b =>
                 {
                     b.Property<DateTime>("Hour")
