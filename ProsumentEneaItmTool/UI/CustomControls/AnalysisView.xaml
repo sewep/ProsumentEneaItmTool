@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:ui="clr-namespace:ProsumentEneaItmTool.UI"
+             xmlns:analysis="clr-namespace:ProsumentEneaItmTool.Model.Analysis"
              xmlns:utils="clr-namespace:ProsumentEneaItmTool.UI.Utils"
              xmlns:ScottPlot="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
              d:DataContext="{d:DesignInstance Type=ui:AnalysisVM}"
@@ -20,12 +21,14 @@
 
     <DockPanel>
         <WrapPanel DockPanel.Dock="Top" Margin="14,10,2,0">
-            <Border Style="{StaticResource Group}" Width="250">
-                <UniformGrid Columns="2">
+            <Border Style="{StaticResource Group}" Width="350">
+                <UniformGrid Columns="3">
                     <RadioButton Content="Miesiące" GroupName="AnalysisChart"
                                  IsChecked="{Binding Chart, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:AnalysisChart.Months}}"/>
                     <RadioButton Content="Godziny × dni" GroupName="AnalysisChart"
                                  IsChecked="{Binding Chart, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:AnalysisChart.HourMap}}"/>
+                    <RadioButton Content="Profil doby" GroupName="AnalysisChart"
+                                 IsChecked="{Binding Chart, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:AnalysisChart.Profile}}"/>
                 </UniformGrid>
             </Border>
             <Border Style="{StaticResource Group}" Width="270">
@@ -46,6 +49,16 @@
                                  IsChecked="{Binding MapValue, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:MapValue.Fed}}"/>
                 </UniformGrid>
             </Border>
+            <Border Style="{StaticResource Group}" Width="250" Visibility="{Binding IsProfile, Converter={StaticResource BoolToVis}}">
+                <UniformGrid Columns="3">
+                    <RadioButton Content="Wszystkie" GroupName="ProfileDays"
+                                 IsChecked="{Binding ProfileDays, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static analysis:ProfileDays.All}}"/>
+                    <RadioButton Content="Robocze" GroupName="ProfileDays" ToolTip="Od poniedziałku do piątku, bez świąt"
+                                 IsChecked="{Binding ProfileDays, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static analysis:ProfileDays.Workdays}}"/>
+                    <RadioButton Content="Wolne" GroupName="ProfileDays" ToolTip="Soboty, niedziele i święta ustawowe"
+                                 IsChecked="{Binding ProfileDays, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static analysis:ProfileDays.FreeDays}}"/>
+                </UniformGrid>
+            </Border>
         </WrapPanel>
 
         <StackPanel DockPanel.Dock="Top" Margin="14,4,14,0">
@@ -60,6 +73,7 @@
         <Grid Margin="4,8,8,0">
             <ScottPlot:WpfPlot x:Name="MonthsPlot"/>
             <ScottPlot:WpfPlot x:Name="MapPlot" Visibility="Collapsed"/>
+            <ScottPlot:WpfPlot x:Name="ProfilePlot" Visibility="Collapsed"/>
         </Grid>
     </DockPanel>
 </UserControl>

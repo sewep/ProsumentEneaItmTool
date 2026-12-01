@@ -14,7 +14,12 @@ namespace ProsumentEneaItmTool.UI
         /// <summary>
         /// Energy of each hour of each day.
         /// </summary>
-        HourMap
+        HourMap,
+
+        /// <summary>
+        /// Average of each hour of the day.
+        /// </summary>
+        Profile
     }
 
     public enum MapValue
@@ -36,6 +41,8 @@ namespace ProsumentEneaItmTool.UI
         private List<ImportFileRecord> _records = [];
         private List<MonthEnergy> _months = [];
         private HourDayMap? _map;
+        private List<ProfileHour>? _profile;
+        private ProfileDays _profileDays = ProfileDays.All;
         private AnalysisChart _chart = AnalysisChart.Months;
         private MapValue _mapValue = MapValue.Balance;
         private bool _showBeforeBalancing;
@@ -52,6 +59,21 @@ namespace ProsumentEneaItmTool.UI
         /// </summary>
         public HourDayMap Map => _map ??= HourDayMap.Build(_records, _showBeforeBalancing);
 
+        public IReadOnlyList<ProfileHour> Profile => _profile ??= DailyProfile.Build(Map, _profileDays);
+
+        public ProfileDays ProfileDays
+        {
+            get => _profileDays;
+            set
+            {
+                if (SetProperty(ref _profileDays, value))
+                {
+                    _profile = null;
+                    ResultUpdated?.Invoke(this, EventArgs.Empty);
+                }
+            }
+        }
+
         public AnalysisChart Chart
         {
             get => _chart;
@@ -60,6 +82,7 @@ namespace ProsumentEneaItmTool.UI
                 if (SetProperty(ref _chart, value))
                 {
                     OnPropertyChanged(nameof(IsHourMap));
+                    OnPropertyChanged(nameof(IsProfile));
                     OnPropertyChanged(nameof(Title));
                     OnPropertyChanged(nameof(Description));
                     ResultUpdated?.Invoke(this, EventArgs.Empty);
@@ -68,6 +91,8 @@ namespace ProsumentEneaItmTool.UI
         }
 
         public bool IsHourMap => _chart == AnalysisChart.HourMap;
+
+        public bool IsProfile => _chart == AnalysisChart.Profile;
 
         public MapValue MapValue
         {
@@ -89,16 +114,25 @@ namespace ProsumentEneaItmTool.UI
                 if (SetProperty(ref _showBeforeBalancing, value))
                 {
                     _map = null;
+                    _profile = null;
                     ResultUpdated?.Invoke(this, EventArgs.Empty);
                 }
             }
         }
 
-        public string Title => _chart == AnalysisChart.HourMap ? "ENERGIA W GODZINACH KAŻDEGO DNIA" : "ENERGIA W MIESIĄCACH";
+        public string Title => _chart switch
+        {
+            AnalysisChart.HourMap => "ENERGIA W GODZINACH KAŻDEGO DNIA",
+            AnalysisChart.Profile => "PROFIL DOBY: ŚREDNIA Z GODZIN",
+            _ => "ENERGIA W MIESIĄCACH"
+        };
 
-        public string Description => _chart == AnalysisChart.HourMap
-            ? "Każda kolumna to jeden dzień z zakresu dat wybranego po lewej, każdy wiersz to godzina doby. Bilans to wysłana minus pobrana: niebieski to nadwyżka oddana do sieci, czerwony to pobór. Skala kończy się na wartości, której nie przekracza 99% godzin, żeby pojedyncze skoki nie przygasiły reszty. Puste pola to godziny bez danych."
-            : "Miesiące kalendarzowe z zakresu dat wybranego po lewej. Miesiąc bez pełnych danych (zakres zaczyna się albo kończy w jego trakcie, brakuje godzin) ma jaśniejsze słupki.";
+        public string Description => _chart switch
+        {
+            AnalysisChart.Profile => "Średnia energia w każdej godzinie doby z dni zakresu wybranego po lewej (dni bez danych w danej godzinie są pomijane). Dni wolne to soboty, niedziele i święta ustawowe. Godziny jak w danych Enea. Żeby porównać lato z zimą, zawęź zakres dat.",
+            AnalysisChart.HourMap => "Każda kolumna to jeden dzień z zakresu dat wybranego po lewej, każdy wiersz to godzina doby. Bilans to wysłana minus pobrana: niebieski to nadwyżka oddana do sieci, czerwony to pobór. Skala kończy się na wartości, której nie przekracza 99% godzin, żeby pojedyncze skoki nie przygasiły reszty. Puste pola to godziny bez danych.",
+            _ => "Miesiące kalendarzowe z zakresu dat wybranego po lewej. Miesiąc bez pełnych danych (zakres zaczyna się albo kończy w jego trakcie, brakuje godzin) ma jaśniejsze słupki."
+        };
 
         public string Summary
         {
@@ -122,6 +156,7 @@ namespace ProsumentEneaItmTool.UI
             _records = records;
             _months = MonthlyEnergy.Aggregate(records);
             _map = null;
+            _profile = null;
             OnPropertyChanged(nameof(Months));
             OnPropertyChanged(nameof(Summary));
             ResultUpdated?.Invoke(this, EventArgs.Empty);

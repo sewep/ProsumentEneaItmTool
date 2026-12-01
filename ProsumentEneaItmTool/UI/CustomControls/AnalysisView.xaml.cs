@@ -39,6 +39,8 @@ namespace ProsumentEneaItmTool.UI.CustomControls
             MonthsPlot.MouseLeave += (_, _) => ShowMonthDetails(-1);
             MapPlot.MouseMove += OnMapMouseMove;
             MapPlot.MouseLeave += (_, _) => ShowCellDetails(-1, -1);
+            ProfilePlot.MouseMove += OnProfileMouseMove;
+            ProfilePlot.MouseLeave += (_, _) => ShowHourDetails(-1);
             DrawChart();
         }
 
@@ -78,18 +80,23 @@ namespace ProsumentEneaItmTool.UI.CustomControls
         {
             PointInfo.Content = string.Empty;
 
-            var isMap = _viewModel?.IsHourMap ?? false;
-            MonthsPlot.Visibility = isMap ? Visibility.Collapsed : Visibility.Visible;
-            MapPlot.Visibility = isMap ? Visibility.Visible : Visibility.Collapsed;
+            var chart = _viewModel?.Chart ?? AnalysisChart.Months;
+            MonthsPlot.Visibility = chart == AnalysisChart.Months ? Visibility.Visible : Visibility.Collapsed;
+            MapPlot.Visibility = chart == AnalysisChart.HourMap ? Visibility.Visible : Visibility.Collapsed;
+            ProfilePlot.Visibility = chart == AnalysisChart.Profile ? Visibility.Visible : Visibility.Collapsed;
 
-            // Only the visible chart is drawn, the other one is drawn when it is chosen.
-            if (isMap)
+            // Only the visible chart is drawn, the others are drawn when they are chosen.
+            switch (chart)
             {
-                DrawMap();
-            }
-            else
-            {
-                DrawMonths();
+                case AnalysisChart.HourMap:
+                    DrawMap();
+                    break;
+                case AnalysisChart.Profile:
+                    DrawProfile();
+                    break;
+                default:
+                    DrawMonths();
+                    break;
             }
         }
 
@@ -369,5 +376,104 @@ namespace ProsumentEneaItmTool.UI.CustomControls
         }
 
         #endregion
+
+        #region Daily profile
+
+        private IReadOnlyList<ProfileHour> _profile = [];
+        private HorizontalSpan? _hourHighlight;
+        private int _highlightedHour = -1;
+
+        private void DrawProfile()
+        {
+            var plot = ProfilePlot.Plot;
+            plot.Clear();
+            _hourHighlight = null;
+            _highlightedHour = -1;
+
+            _profile = _viewModel?.Profile ?? [];
+            if (_profile.All(x => x.Days == 0))
+            {
+                _profile = [];
+                PlotTheme.Apply(plot);
+                ProfilePlot.Refresh();
+                return;
+            }
+
+            // Added first, so it stays behind the lines.
+            _hourHighlight = plot.Add.HorizontalSpan(0, 1, PlotTheme.Grid.WithAlpha(0.8));
+            _hourHighlight.LineStyle.Width = 0;
+            _hourHighlight.IsVisible = false;
+
+            // A point in the middle of its hour.
+            var hours = _profile.Select(x => x.Hour + 0.5).ToArray();
+            AddProfileLine(plot, hours, _profile.Select(x => x.AverageTaken).ToArray(), "Pobrana" + BalancingSuffix, PlotTheme.Consumed);
+            AddProfileLine(plot, hours, _profile.Select(x => x.AverageFed).ToArray(), "Wysłana" + BalancingSuffix, PlotTheme.Fed);
+
+            var ticks = Enumerable.Range(0, HourDayMap.HoursInDay / 3 + 1).Select(x => x * 3).ToArray();
+            plot.Axes.Bottom.TickGenerator = new ScottPlot.TickGenerators.NumericManual(
+                ticks.Select(x => (double)x).ToArray(),
+                ticks.Select(x => $"{x}:00").ToArray());
+            plot.Axes.Left.Label.Text = "kWh w godzinie, średnio";
+            plot.ShowLegend(Alignment.UpperLeft);
+
+            PlotTheme.Apply(plot);
+            plot.Axes.AutoScale();
+            plot.Axes.SetLimitsX(0, HourDayMap.HoursInDay);
+            var limits = plot.Axes.GetLimits();
+            plot.Axes.SetLimitsY(0, limits.Top);
+            ProfilePlot.Refresh();
+        }
+
+        private static void AddProfileLine(Plot plot, double[] hours, double[] values, string legend, Color color)
+        {
+            var line = plot.Add.Scatter(hours, values);
+            line.LegendText = legend;
+            line.Color = color;
+            line.LineWidth = 2;
+            line.MarkerSize = 6;
+        }
+
+        private void OnProfileMouseMove(object sender, MouseEventArgs e)
+        {
+            if (_profile.Count == 0)
+            {
+                return;
+            }
+
+            var hour = (int)Math.Floor(PlotMouse.GetCoordinates(ProfilePlot, e).X);
+            ShowHourDetails(hour >= 0 && hour < _profile.Count ? hour : -1);
+        }
+
+        private void ShowHourDetails(int hour)
+        {
+            if (_hourHighlight is null || hour == _highlightedHour)
+            {
+                return;
+            }
+
+            _highlightedHour = hour;
+            _hourHighlight.IsVisible = hour >= 0;
+
+            if (hour >= 0)
+            {
+                var profileHour = _profile[hour];
+                _hourHighlight.X1 = hour;
+                _hourHighlight.X2 = hour + 1;
+
+                var when = $"{hour:00}:00–{hour + 1:00}:00";
+                PointInfo.Content = profileHour.Days == 0
+                    ? $"{when}  brak danych"
+                    : $"{when}  średnio: pobrana {profileHour.AverageTaken:N2} kWh  wysłana {profileHour.AverageFed:N2} kWh  bilans {profileHour.AverageBalance:+0.00;-0.00;0.00} kWh  (z {profileHour.Days:N0} dni)";
+            }
+            else
+            {
+                PointInfo.Content = string.Empty;
+            }
+
+            ProfilePlot.Refresh();
+        }
+
+        #endregion
+
     }
 }
