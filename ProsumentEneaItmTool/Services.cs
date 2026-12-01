@@ -40,6 +40,7 @@ namespace ProsumentEneaItmTool
             // One instance: the storage simulation uses the bills of the main window.
             services.AddSingleton<BillingVM>();
             services.AddTransient<StorageVM>();
+            services.AddTransient<ComparisonVM>();
 
             return services;
         }

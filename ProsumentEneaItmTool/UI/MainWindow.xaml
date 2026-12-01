@@ -226,6 +226,9 @@
                 <TabItem Header="MAGAZYN ENERGII">
                     <customcontrols:StorageView DataContext="{Binding Storage}"/>
                 </TabItem>
+                <TabItem Header="PORÓWNANIE ROZLICZEŃ">
+                    <customcontrols:ComparisonView DataContext="{Binding Comparison}"/>
+                </TabItem>
             </TabControl>
 
             <Border Grid.RowSpan="2" Background="{StaticResource Brush.Overlay}" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">

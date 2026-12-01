@@ -38,7 +38,8 @@ namespace ProsumentEneaItmTool.UI
                             ICsvExporter csvExporter,
                             NetBillingVM netBilling,
                             BillingVM billing,
-                            StorageVM storage)
+                            StorageVM storage,
+                            ComparisonVM comparison)
         {
             _fileEneaCsvLoader = fileEneaCsvLoader;
             _energyDataExtractor = energyDataExtractor;
@@ -49,6 +50,7 @@ namespace ProsumentEneaItmTool.UI
             NetBilling = netBilling;
             Billing = billing;
             Storage = storage;
+            Comparison = comparison;
             Billing.NetMeteringCoefficient = _powerCalculation.FreeEnergyCoefficient;
             Billing.DepositCoefficient = NetBilling.DepositCoefficient;
             NetBilling.PropertyChanged += (_, e) =>
@@ -159,6 +161,8 @@ namespace ProsumentEneaItmTool.UI
         public BillingVM Billing { get; }
 
         public StorageVM Storage { get; }
+
+        public ComparisonVM Comparison { get; }
 
         public Aggregation Aggregation
         {

@@ -138,6 +138,11 @@ namespace ProsumentEneaItmTool.Model.Billing
         /// Net-billing: value of the energy fed on each day, which goes to the deposit, zł.
         /// </summary>
         public IReadOnlyDictionary<DateTime, double> DepositByDay { get; init; } = new Dictionary<DateTime, double>();
+
+        /// <summary>
+        /// Dynamic tariff: energy price of the hour starting at the given time, zł/kWh; null uses the price list.
+        /// </summary>
+        public Func<DateTime, double?>? EnergyPriceAt { get; init; }
     }
 
     /// <summary>
@@ -222,12 +227,16 @@ namespace ProsumentEneaItmTool.Model.Billing
                     period.ConsumedByZone[z] += record.TakenVolumeAfterBanancing;
                     period.FedKwh += record.FedVolumeAfterBanancing;
 
+                    // A dynamic tariff gives its own price for each hour; hours without it use the price list.
+                    var hourlyPrice = input.EnergyPriceAt?.Invoke(hour);
+                    var energyPrice = hourlyPrice ?? price.EnergyPrice(zone);
+
                     periodPrices.Consumed[z] += record.TakenVolumeAfterBanancing;
-                    periodPrices.EnergyCost[z] += record.TakenVolumeAfterBanancing * price.EnergyPrice(zone);
+                    periodPrices.EnergyCost[z] += record.TakenVolumeAfterBanancing * energyPrice;
                     periodPrices.NetworkCost[z] += record.TakenVolumeAfterBanancing * price.NetworkPrice(zone);
                     periodPrices.OtherCost[z] += record.TakenVolumeAfterBanancing * price.OtherVariable;
 
-                    if (record.TakenVolumeAfterBanancing > 0 && price.EnergyPrice(zone) <= 0)
+                    if (record.TakenVolumeAfterBanancing > 0 && hourlyPrice is null && energyPrice <= 0)
                     {
                         hasZeroEnergyPrice = true;
                     }

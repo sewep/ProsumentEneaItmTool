@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ProsumentEneaItmTool.Domain;
 using ProsumentEneaItmTool.Model.Billing;
+using ProsumentEneaItmTool.Model.Comparison;
 using ProsumentEneaItmTool.Model.NetBilling;
 using ProsumentEneaItmTool.UI.Utils;
 
@@ -515,6 +516,22 @@ namespace ProsumentEneaItmTool.UI
 
             return records => CreateInput(records, settings, prices, rce, rcem, netMeteringCoefficient, depositCoefficient, out _);
         }
+
+        /// <summary>
+        /// Input for comparing the settlement systems, with a copy of the current settings and prices.
+        /// </summary>
+        public ComparisonInput CreateComparisonInput(ComparisonWindow window, double dynamicMargin) => new()
+        {
+            Records = _records,
+            Settings = _settings.Copy(),
+            Prices = Prices.Select(x => x.Prices.Copy()).ToList(),
+            NetMeteringCoefficient = NetMeteringCoefficient,
+            DepositCoefficient = DepositCoefficient,
+            RceByHour = _rceByHour,
+            RcemByMonth = _rcemByMonth,
+            DynamicMargin = dynamicMargin,
+            Window = window
+        };
 
         private static BillingInput CreateInput(
             IReadOnlyList<ImportFileRecord> records,
