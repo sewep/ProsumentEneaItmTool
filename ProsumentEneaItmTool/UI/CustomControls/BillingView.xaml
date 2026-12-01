@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:ui="clr-namespace:ProsumentEneaItmTool.UI"
              xmlns:utils="clr-namespace:ProsumentEneaItmTool.UI.Utils"
+             xmlns:ScottPlot="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
              d:DataContext="{d:DesignInstance Type=ui:BillingVM}"
              mc:Ignorable="d"
              d:DesignHeight="600" d:DesignWidth="900">
@@ -136,8 +137,17 @@
 
         <!-- Summary -->
         <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,1,0,1" Margin="0,4,0,0">
-            <UniformGrid Columns="4">
-                <Border Style="{StaticResource ReadoutCell}" BorderThickness="0"
+            <UniformGrid Columns="5">
+                <Border Style="{StaticResource ReadoutCell}" BorderThickness="0" ToolTip="{Binding ForecastDetails}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding ForecastLabel}" Style="{StaticResource ReadoutLabel}" Foreground="{StaticResource Brush.Accent}"/>
+                        <TextBlock Style="{StaticResource Value}">
+                            <Run Text="{Binding ForecastValueText, Mode=OneWay}"/><Run Text=" zł" FontSize="11" Foreground="{StaticResource Brush.TextMuted}"/>
+                        </TextBlock>
+                        <TextBlock Text="{Binding ForecastSubText}" Style="{StaticResource ReadoutSub}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource ReadoutCell}"
                         ToolTip="Kwota brutto za okres w toku, policzona z danych zaimportowanych do tej pory (bez prognozy dalszych miesięcy)">
                     <StackPanel>
                         <TextBlock Text="BIEŻĄCY OKRES DO ZAPŁATY" Style="{StaticResource ReadoutLabel}"/>
@@ -181,18 +191,25 @@
         <TextBlock DockPanel.Dock="Top" Text="{Binding Status}" Style="{StaticResource HintText}" Foreground="{StaticResource Brush.Accent}" Margin="14,6,14,0"/>
 
         <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource HintText}" FontSize="11" Margin="14,6,14,8"
-                   Text="Szacunek rachunku z cennika i zaimportowanych danych, bez prognozy. Opusty: rozliczana jest energia wysłana nie wcześniej niż 365 dni przed odczytem, najstarsza pierwsza; opust zwalnia z opłat za energię i zmiennych opłat dystrybucyjnych. Net-billing: depozyt pokrywa tylko energię i jest ważny 12 miesięcy (zwrot nadpłaty nie jest liczony). Opłaty stałe w okresie w toku do dnia ostatnich danych. Faktura Enea może się różnić zaokrągleniami i sposobem podziału okresów."/>
+                   Text="Szacunek rachunku z cennika i zaimportowanych danych. Prognoza okresu w toku: brakujące godziny do odczytu z tych samych godzin 1–3 lata wcześniej, każdy rok osobno, ceny z najnowszego cennika. Opusty: rozliczana jest energia wysłana nie wcześniej niż 365 dni przed odczytem, najstarsza pierwsza; opust zwalnia z opłat za energię i zmiennych opłat dystrybucyjnych. Net-billing: depozyt pokrywa tylko energię i jest ważny 12 miesięcy (zwrot nadpłaty nie jest liczony). Opłaty stałe w okresie w toku do dnia ostatnich danych. Faktura Enea może się różnić zaokrągleniami i sposobem podziału okresów."/>
 
         <Grid Margin="10,8,8,0">
             <Grid.RowDefinitions>
-                <RowDefinition Height="3*"/>
+                <RowDefinition Height="230"/>
                 <RowDefinition Height="8"/>
+                <RowDefinition Height="*" MinHeight="120"/>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="2*"/>
+                <RowDefinition Height="120"/>
             </Grid.RowDefinitions>
 
+            <!-- Period in progress with the forecast -->
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding ChartTitle}" Style="{StaticResource SectionLabel}" Margin="0,0,0,2"/>
+                <ScottPlot:WpfPlot x:Name="ForecastPlot"/>
+            </DockPanel>
+
             <!-- Settlement periods -->
-            <DataGrid ItemsSource="{Binding Periods}" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False">
+            <DataGrid Grid.Row="2" ItemsSource="{Binding Periods}" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Okres rozliczeniowy" Binding="{Binding PeriodText}" ElementStyle="{StaticResource GridNumber}"/>
                     <DataGridTextColumn Header="Stan" Binding="{Binding StateText}"/>
@@ -233,7 +250,7 @@
             </DataGrid>
 
             <!-- Price list -->
-            <Grid Grid.Row="2" Margin="0,4,0,6">
+            <Grid Grid.Row="3" Margin="0,8,0,6">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -250,7 +267,7 @@
                         ToolTip="Usuwa zaznaczony cennik"/>
             </Grid>
 
-            <DataGrid Grid.Row="3" ItemsSource="{Binding Prices}" SelectedItem="{Binding SelectedPrices}" AutoGenerateColumns="False"
+            <DataGrid Grid.Row="4" ItemsSource="{Binding Prices}" SelectedItem="{Binding SelectedPrices}" AutoGenerateColumns="False"
                       CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" SelectionUnit="FullRow">
                 <DataGrid.Resources>
                     <Style TargetType="TextBox" x:Key="Editor" BasedOn="{StaticResource GridCellEditor}">

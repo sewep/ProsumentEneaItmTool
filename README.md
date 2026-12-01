@@ -34,7 +34,7 @@ Zakładka **Rachunek** liczy kwotę do zapłaty w każdym okresie rozliczeniowym
 - **Strefy:** godziny stref według wyciągu z taryfy Enea Operator; licznik nie zmienia czasu, więc latem strefy są godzinę później na zegarze. Dla G12 można wybrać godziny strefy nocnej.
 - **Cennik:** stawki netto z faktury, każdy cennik obowiązuje od podanego dnia. Startowe stawki to dystrybucja Enea Operator 2025 i cena energii 0,50 zł/kWh, do sprawdzenia z fakturą.
 
-Okres w toku jest liczony z danych do dnia ostatniego importu, bez prognozy dalszych miesięcy.
+- **Prognoza:** dla okresu w toku brakujące godziny do odczytu są brane z tych samych godzin rok, dwa i trzy lata wcześniej (każdy rok to osobny scenariusz, gdy ma co najmniej 90% tych godzin), a okres jest rozliczany jak zwykle, z cenami z najnowszego cennika. Podsumowanie pokazuje średnią i zakres, wykres – pobór i opust (albo koszt energii i depozyt) narastająco z pasem prognozy. Bez danych z poprzednich lat prognoza korzysta ze średniego profilu godzinowego i jest oznaczona jako przybliżona.
 
 ## Instalacja
 

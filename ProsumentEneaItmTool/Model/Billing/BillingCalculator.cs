@@ -431,7 +431,10 @@ namespace ProsumentEneaItmTool.Model.Billing
             return cost;
         }
 
-        private static TariffPrices PriceAt(List<TariffPrices> prices, DateTime time)
+        /// <summary>
+        /// Price set valid at the given time; the first one before it. The list is ordered by the start date.
+        /// </summary>
+        public static TariffPrices PriceAt(IReadOnlyList<TariffPrices> prices, DateTime time)
         {
             var result = prices[0];
             foreach (var price in prices)
@@ -450,6 +453,6 @@ namespace ProsumentEneaItmTool.Model.Billing
         /// <summary>
         /// Enea marks the hour 12:00-13:00 as 12:59.
         /// </summary>
-        private static DateTime HourStart(DateTime eneaTime) => new(eneaTime.Year, eneaTime.Month, eneaTime.Day, eneaTime.Hour, 0, 0);
+        public static DateTime HourStart(DateTime eneaTime) => new(eneaTime.Year, eneaTime.Month, eneaTime.Day, eneaTime.Hour, 0, 0);
     }
 }

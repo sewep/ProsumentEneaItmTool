@@ -113,6 +113,8 @@ namespace ProsumentEneaItmTool.UI
         private double _netMeteringCoefficient = 0.8;
         private double _depositCoefficient = NetBillingCalculator.DefaultDepositCoefficient;
         private BillingResult _result = new();
+        private BillForecast? _forecast;
+        private ForecastChart? _chart;
         private TariffPricesRow? _selectedPrices;
         private string _status = string.Empty;
         private int _updateRequestId;
@@ -259,7 +261,7 @@ namespace ProsumentEneaItmTool.UI
         public string CurrentGrossText => CurrentPeriod is { } current ? $"{current.Period.Gross:N2}" : "–";
 
         public string CurrentSubText => CurrentPeriod is { } current
-            ? $"dane do {current.Period.DataTo.AddHours(-1):dd.MM.yyyy} · odczyt {current.Period.End:dd.MM.yyyy}"
+            ? $"za dane do {current.Period.DataTo.AddHours(-1):dd.MM.yyyy}"
             : "brak okresu w toku";
 
         public string SurplusLabel => IsNetMetering ? "NADWYŻKA DO WYKORZYSTANIA" : "DEPOZYT DO WYKORZYSTANIA";
@@ -281,6 +283,54 @@ namespace ProsumentEneaItmTool.UI
         public string LastSettledGrossText => LastSettledPeriod is { } last ? $"{last.Period.Gross:N2}" : "–";
 
         public string LastSettledSubText => LastSettledPeriod?.PeriodText ?? "brak rozliczonego okresu";
+
+        /// <summary>
+        /// Expected bill of the period in progress at its reading; null when no period is in progress.
+        /// </summary>
+        public BillForecast? Forecast
+        {
+            get => _forecast;
+            private set => SetProperty(ref _forecast, value);
+        }
+
+        /// <summary>
+        /// Running totals of the period in progress for the chart.
+        /// </summary>
+        public ForecastChart? Chart
+        {
+            get => _chart;
+            private set => SetProperty(ref _chart, value);
+        }
+
+        public string ChartTitle => Forecast is { } forecast
+            ? IsNetMetering
+                ? $"OKRES W TOKU: POBRANA A OPUST DO WYKORZYSTANIA [kWh], PROGNOZA DO ODCZYTU {forecast.Actual.End:dd.MM.yyyy}"
+                : $"OKRES W TOKU: KOSZT ENERGII A DEPOZYT [zł], PROGNOZA DO ODCZYTU {forecast.Actual.End:dd.MM.yyyy}"
+            : "BRAK OKRESU W TOKU";
+
+        public string ForecastLabel => Forecast is { } forecast
+            ? $"PROGNOZA NA ODCZYT {forecast.Actual.End:dd.MM.yyyy}"
+            : "PROGNOZA";
+
+        public string ForecastValueText => Forecast is { } forecast ? $"≈ {forecast.MeanGross:N0}" : "–";
+
+        public string ForecastSubText => Forecast switch
+        {
+            null => "brak okresu w toku",
+            { IsApproximate: true } => "przybliżona: brak danych z poprzednich lat",
+            { Scenarios.Count: 1 } => "na podstawie 1 roku wstecz",
+            var forecast => $"{forecast.MinGross:N0} – {forecast.MaxGross:N0} zł, {forecast.Scenarios.Count} lata wstecz"
+        };
+
+        /// <summary>
+        /// Tool tip: the bill of each scenario.
+        /// </summary>
+        public string ForecastDetails => Forecast is { } forecast
+            ? "Brakujące godziny do odczytu wzięte z tych samych godzin w poprzednich latach, ceny z najnowszego cennika:\r\n" +
+              string.Join("\r\n", forecast.Scenarios.Select(x =>
+                  $"• {x.Label}: {x.Period.Gross:N2} zł brutto, do zapłaty {x.Period.ToPayKwh:N0} kWh" +
+                  (IsNetMetering && x.Period.ExpiredKwh > 0.5 ? $", przepadnie {x.Period.ExpiredKwh:N0} kWh" : string.Empty)))
+            : "Prognoza dotyczy okresu w toku; dane kończą się w dniu odczytu.";
 
         public string Status
         {
@@ -460,14 +510,17 @@ namespace ProsumentEneaItmTool.UI
                 }
             }
 
-            Result = BillingCalculator.Calculate(new BillingInput
+            var input = new BillingInput
             {
                 Records = _records,
                 Settings = _settings,
                 NetMeteringCoefficient = NetMeteringCoefficient,
                 Prices = Prices.Select(x => x.Prices).ToList(),
                 DepositByDay = depositByDay
-            });
+            };
+            Result = BillingCalculator.Calculate(input);
+            Forecast = BillForecaster.Forecast(input, Result);
+            Chart = Forecast is null ? null : ForecastChart.Build(input, Result, Forecast);
 
             Periods.Clear();
             foreach (var period in Enumerable.Reverse(Result.Periods))
