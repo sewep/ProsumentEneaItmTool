@@ -64,6 +64,25 @@ namespace ProsumentEneaItmTool.Tests.Model.DataBase
         }
 
         [Test]
+        public async Task AddOrUpdateData_SeveralYearsAtOnce()
+        {
+            // Four yearly files imported together: more hours than SQLite allows variables in one statement (32 766).
+            var updater = new EnergyDataUpdater(_factory);
+            var records = Enumerable.Range(0, 4 * 8760)
+                .Select(h => Record(new DateTime(2023, 1, 1).AddHours(h), 1))
+                .ToList();
+
+            await updater.AddOrUpdateDataAsync(records);
+            await updater.AddOrUpdateDataAsync(records.Select(x => Record(x.Date, 2)).ToList());
+
+            Assert.Multiple(async () =>
+            {
+                Assert.That(await _dataContext.ImportedRecords.CountAsync(), Is.EqualTo(4 * 8760));
+                Assert.That(await _dataContext.ImportedRecords.AllAsync(x => x.TakenVolumeAfterBanancing == 2), Is.True);
+            });
+        }
+
+        [Test]
         public async Task AddOrUpdateData_ReimportOfSameFileDoesNotDuplicate()
         {
             var updater = new EnergyDataUpdater(_factory);
