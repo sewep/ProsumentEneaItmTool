@@ -42,7 +42,10 @@ namespace ProsumentEneaItmTool.UI
 
         public string PeriodText => $"{Without.Start:dd.MM.yyyy} – {Without.End.AddDays(-1):dd.MM.yyyy}" + (Without.IsComplete ? string.Empty : " (w toku)");
 
-        public double Saving => Without.Gross - With.Gross;
+        /// <summary>
+        /// Rounded to whole grosze, so a tiny negative difference is not shown as "-0,00".
+        /// </summary>
+        public double Saving => Math.Round(Without.Gross - With.Gross, 2) + 0.0;
     }
 
     /// <summary>

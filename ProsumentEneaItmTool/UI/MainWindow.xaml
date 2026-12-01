@@ -229,6 +229,9 @@
                 <TabItem Header="PORÓWNANIE ROZLICZEŃ">
                     <customcontrols:ComparisonView DataContext="{Binding Comparison}"/>
                 </TabItem>
+                <TabItem Header="PRZESUNIĘCIE ZUŻYCIA">
+                    <customcontrols:ShiftView DataContext="{Binding Shift}"/>
+                </TabItem>
             </TabControl>
 
             <Border Grid.RowSpan="2" Background="{StaticResource Brush.Overlay}" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">

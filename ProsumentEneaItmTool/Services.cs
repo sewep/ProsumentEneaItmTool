@@ -41,6 +41,7 @@ namespace ProsumentEneaItmTool
             services.AddSingleton<BillingVM>();
             services.AddTransient<StorageVM>();
             services.AddTransient<ComparisonVM>();
+            services.AddTransient<ShiftVM>();
 
             return services;
         }
