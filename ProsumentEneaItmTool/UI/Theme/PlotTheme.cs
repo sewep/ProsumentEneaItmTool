@@ -23,7 +23,7 @@ namespace ProsumentEneaItmTool.UI.Theme
         public static readonly Color Rce = Color.FromHex("#E8A33D");
         public static readonly Color Rcem = Color.FromHex("#4FC1B8");
 
-        private const string FontName = "Bahnschrift";
+        public const string FontName = "Bahnschrift";
 
         /// <summary>
         /// Applies the theme. Call after <see cref="Plot.Clear"/> and after adding the plottables,

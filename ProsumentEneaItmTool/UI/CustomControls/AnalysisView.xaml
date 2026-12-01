@@ -11,33 +11,55 @@
              d:DesignHeight="600" d:DesignWidth="900">
     <UserControl.Resources>
         <utils:EnumEqualsConverter x:Key="EnumEquals"/>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <Style TargetType="RadioButton" BasedOn="{StaticResource Segment}"/>
+        <Style TargetType="Border" x:Key="Group" BasedOn="{StaticResource SegmentGroup}">
+            <Setter Property="Margin" Value="0,0,12,6"/>
+        </Style>
     </UserControl.Resources>
 
     <DockPanel>
-        <Grid DockPanel.Dock="Top" Margin="14,10,14,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="ENERGIA W MIESIĄCACH" Style="{StaticResource SectionLabel}" Margin="0"/>
-                <TextBlock Text="{Binding Summary}" Style="{StaticResource HintText}" Margin="0,4,0,0"/>
-            </StackPanel>
-            <Border Grid.Column="1" Style="{StaticResource SegmentGroup}" Width="280" VerticalAlignment="Center">
+        <WrapPanel DockPanel.Dock="Top" Margin="14,10,2,0">
+            <Border Style="{StaticResource Group}" Width="250">
                 <UniformGrid Columns="2">
-                    <RadioButton Content="Po bilansowaniu" Style="{StaticResource Segment}" GroupName="AnalysisBalancing"
+                    <RadioButton Content="Miesiące" GroupName="AnalysisChart"
+                                 IsChecked="{Binding Chart, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:AnalysisChart.Months}}"/>
+                    <RadioButton Content="Godziny × dni" GroupName="AnalysisChart"
+                                 IsChecked="{Binding Chart, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:AnalysisChart.HourMap}}"/>
+                </UniformGrid>
+            </Border>
+            <Border Style="{StaticResource Group}" Width="270">
+                <UniformGrid Columns="2">
+                    <RadioButton Content="Po bilansowaniu" GroupName="AnalysisBalancing"
                                  IsChecked="{Binding ShowBeforeBalancing, Converter={StaticResource EnumEquals}, ConverterParameter=False}"/>
-                    <RadioButton Content="Przed bilansowaniem" Style="{StaticResource Segment}" GroupName="AnalysisBalancing"
+                    <RadioButton Content="Przed bilansowaniem" GroupName="AnalysisBalancing"
                                  IsChecked="{Binding ShowBeforeBalancing, Converter={StaticResource EnumEquals}, ConverterParameter=True}"/>
                 </UniformGrid>
             </Border>
-        </Grid>
+            <Border Style="{StaticResource Group}" Width="240" Visibility="{Binding IsHourMap, Converter={StaticResource BoolToVis}}">
+                <UniformGrid Columns="3">
+                    <RadioButton Content="Bilans" GroupName="MapValue"
+                                 IsChecked="{Binding MapValue, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:MapValue.Balance}}"/>
+                    <RadioButton Content="Pobrana" GroupName="MapValue"
+                                 IsChecked="{Binding MapValue, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:MapValue.Taken}}"/>
+                    <RadioButton Content="Wysłana" GroupName="MapValue"
+                                 IsChecked="{Binding MapValue, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:MapValue.Fed}}"/>
+                </UniformGrid>
+            </Border>
+        </WrapPanel>
 
-        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource HintText}" FontSize="11" Margin="14,4,14,8"
-                   Text="Miesiące kalendarzowe z zakresu dat wybranego po lewej. Miesiąc bez pełnych danych (zakres zaczyna się albo kończy w jego trakcie, brakuje godzin) ma jaśniejsze słupki."/>
+        <StackPanel DockPanel.Dock="Top" Margin="14,4,14,0">
+            <TextBlock Text="{Binding Title}" Style="{StaticResource SectionLabel}" Margin="0"/>
+            <TextBlock Text="{Binding Summary}" Style="{StaticResource HintText}" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Description}" Style="{StaticResource HintText}" FontSize="11" Margin="14,4,14,8"/>
         <Label x:Name="PointInfo" DockPanel.Dock="Bottom" Content="" Padding="14,4" MinHeight="24"
                FontFamily="{StaticResource Font.Mono}" FontSize="11" Foreground="{StaticResource Brush.TextDim}"/>
 
-        <ScottPlot:WpfPlot x:Name="MonthsPlot" Margin="4,8,8,0"/>
+        <Grid Margin="4,8,8,0">
+            <ScottPlot:WpfPlot x:Name="MonthsPlot"/>
+            <ScottPlot:WpfPlot x:Name="MapPlot" Visibility="Collapsed"/>
+        </Grid>
     </DockPanel>
 </UserControl>
