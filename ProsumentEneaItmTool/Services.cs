@@ -37,7 +37,9 @@ namespace ProsumentEneaItmTool
             services.AddTransient<NetBillingVM>();
 
             services.AddTransient<IBillingStore, BillingStore>();
-            services.AddTransient<BillingVM>();
+            // One instance: the storage simulation uses the bills of the main window.
+            services.AddSingleton<BillingVM>();
+            services.AddTransient<StorageVM>();
 
             return services;
         }

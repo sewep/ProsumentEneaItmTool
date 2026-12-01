@@ -159,7 +159,9 @@ namespace ProsumentEneaItmTool.Tests.UI
 
         private async Task<MainWindowVM> CreateAsync()
         {
-            var vm = new MainWindowVM(_loader, _data, _data, new PowerCalculation(), _dialogs, _exporter, new NetBillingVM(_prices, new FakeUpdater(), _dialogs), new BillingVM(new FakeBillingStore(), _prices, _dialogs));
+            var billing = new BillingVM(new FakeBillingStore(), _prices, _dialogs);
+            var vm = new MainWindowVM(_loader, _data, _data, new PowerCalculation(), _dialogs, _exporter,
+                new NetBillingVM(_prices, new FakeUpdater(), _dialogs), billing, new StorageVM(billing, _dialogs));
             await vm.Initialization;
             return vm;
         }

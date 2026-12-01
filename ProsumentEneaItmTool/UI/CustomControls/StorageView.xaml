@@ -1,0 +1,197 @@
+﻿<UserControl x:Class="ProsumentEneaItmTool.UI.CustomControls.StorageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:ui="clr-namespace:ProsumentEneaItmTool.UI"
+             xmlns:ScottPlot="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
+             d:DataContext="{d:DesignInstance Type=ui:StorageVM}"
+             mc:Ignorable="d"
+             d:DesignHeight="600" d:DesignWidth="900">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <Style TargetType="Border" x:Key="ReadoutCell">
+            <Setter Property="BorderBrush" Value="{StaticResource Brush.Line}"/>
+            <Setter Property="BorderThickness" Value="1,0,0,0"/>
+            <Setter Property="Padding" Value="14,8,14,8"/>
+        </Style>
+        <Style TargetType="TextBlock" x:Key="Value">
+            <Setter Property="FontFamily" Value="{StaticResource Font.Mono}"/>
+            <Setter Property="FontSize" Value="19"/>
+            <Setter Property="Foreground" Value="{StaticResource Brush.TextStrong}"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+        <Style TargetType="StackPanel" x:Key="Setting">
+            <Setter Property="Margin" Value="0,0,22,8"/>
+        </Style>
+        <Style TargetType="TextBlock" x:Key="SettingLabel" BasedOn="{StaticResource SectionLabel}">
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+        <Style TargetType="TextBox" x:Key="Number" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Width" Value="90"/>
+            <Setter Property="MinHeight" Value="28"/>
+            <Setter Property="HorizontalContentAlignment" Value="Right"/>
+            <Style.Triggers>
+                <Trigger Property="Validation.HasError" Value="True">
+                    <Setter Property="ToolTip" Value="{Binding RelativeSource={RelativeSource Self}, Path=(Validation.Errors)[0].ErrorContent}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!-- Battery -->
+        <WrapPanel DockPanel.Dock="Top" Margin="14,10,14,2">
+            <StackPanel Style="{StaticResource Setting}">
+                <TextBlock Text="POJEMNOŚĆ UŻYTKOWA [kWh]" Style="{StaticResource SettingLabel}"/>
+                <TextBox Style="{StaticResource Number}" Text="{Binding CapacityKwh, StringFormat={}{0:0.##}, ValidatesOnExceptions=True}"
+                         ToolTip="Energia, którą magazyn faktycznie oddaje (zwykle 90–95% pojemności nominalnej)"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Setting}">
+                <TextBlock Text="MOC ŁADOWANIA I ROZŁADOWANIA [kW]" Style="{StaticResource SettingLabel}"/>
+                <TextBox Style="{StaticResource Number}" Text="{Binding PowerKw, StringFormat={}{0:0.##}, ValidatesOnExceptions=True}"
+                         ToolTip="Ile energii magazyn przyjmie albo odda w ciągu godziny"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Setting}">
+                <TextBlock Text="SPRAWNOŚĆ CYKLU [%]" Style="{StaticResource SettingLabel}"/>
+                <TextBox Style="{StaticResource Number}" Text="{Binding EfficiencyPercent, StringFormat={}{0:0.#}, ValidatesOnExceptions=True}"
+                         ToolTip="Jaka część energii włożonej do magazynu z niego wraca (ładowanie i rozładowanie razem)"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Setting}">
+                <TextBlock Text="KOSZT [zł za 1 kWh pojemności]" Style="{StaticResource SettingLabel}"/>
+                <TextBox Style="{StaticResource Number}" Text="{Binding CostPerKwh, StringFormat={}{0:0}, ValidatesOnExceptions=True}"
+                         ToolTip="Cena magazynu z montażem podzielona przez pojemność, po odjęciu dotacji. Wpisz wartość z oferty."/>
+            </StackPanel>
+            <TextBlock Text="liczę…" Foreground="{StaticResource Brush.Accent}" VerticalAlignment="Center" Margin="0,8,0,0"
+                       Visibility="{Binding IsCalculating, Converter={StaticResource BoolToVis}}"/>
+        </WrapPanel>
+
+        <!-- Summary -->
+        <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,1,0,1" Margin="0,4,0,0">
+            <UniformGrid Columns="5">
+                <Border Style="{StaticResource ReadoutCell}" BorderThickness="0">
+                    <StackPanel>
+                        <TextBlock Text="OSZCZĘDNOŚĆ ROCZNIE" Style="{StaticResource ReadoutLabel}" Foreground="{StaticResource Brush.Accent}"/>
+                        <TextBlock Style="{StaticResource Value}">
+                            <Run Text="{Binding SavingsText, Mode=OneWay}"/><Run Text=" zł" FontSize="11" Foreground="{StaticResource Brush.TextMuted}"/>
+                        </TextBlock>
+                        <TextBlock Text="{Binding SavingsSubText}" Style="{StaticResource ReadoutSub}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource ReadoutCell}">
+                    <StackPanel>
+                        <TextBlock Text="ZWROT INWESTYCJI" Style="{StaticResource ReadoutLabel}"/>
+                        <TextBlock Style="{StaticResource Value}">
+                            <Run Text="{Binding PaybackText, Mode=OneWay}"/><Run Text=" lat" FontSize="11" Foreground="{StaticResource Brush.TextMuted}"/>
+                        </TextBlock>
+                        <TextBlock Text="{Binding PaybackSubText}" Style="{StaticResource ReadoutSub}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource ReadoutCell}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Rectangle Width="10" Height="2" Margin="0,0,7,0" Fill="{StaticResource Brush.Consumed}" VerticalAlignment="Center"/>
+                            <TextBlock Text="MNIEJ POBORU Z SIECI" Style="{StaticResource ReadoutLabel}"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Value}">
+                            <Run Text="{Binding TakenLessText, Mode=OneWay}"/><Run Text=" kWh/rok" FontSize="11" Foreground="{StaticResource Brush.TextMuted}"/>
+                        </TextBlock>
+                        <TextBlock Text="{Binding TakenLessSubText}" Style="{StaticResource ReadoutSub}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource ReadoutCell}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Rectangle Width="10" Height="2" Margin="0,0,7,0" Fill="{StaticResource Brush.Fed}" VerticalAlignment="Center"/>
+                            <TextBlock Text="MNIEJ ODDANE DO SIECI" Style="{StaticResource ReadoutLabel}"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Value}">
+                            <Run Text="{Binding FedLessText, Mode=OneWay}"/><Run Text=" kWh/rok" FontSize="11" Foreground="{StaticResource Brush.TextMuted}"/>
+                        </TextBlock>
+                        <TextBlock Text="w tym straty w magazynie" Style="{StaticResource ReadoutSub}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource ReadoutCell}">
+                    <StackPanel>
+                        <TextBlock Text="CYKLE ROCZNIE" Style="{StaticResource ReadoutLabel}"/>
+                        <TextBlock Text="{Binding CyclesText}" Style="{StaticResource Value}"/>
+                        <TextBlock Text="pełne cykle rozładowania" Style="{StaticResource ReadoutSub}"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Note}" Style="{StaticResource HintText}" Margin="14,6,14,0"/>
+
+        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource HintText}" FontSize="11" Margin="14,6,14,8"
+                   Text="Symulacja na danych godzinowych po bilansowaniu: nadwyżka z godziny ładuje magazyn, pobór z sieci jest najpierw pokrywany z magazynu. Magazyn startuje pusty i nie jest ładowany z sieci; zmian wewnątrz godziny dane nie pokazują. Rachunki liczone tak jak w zakładce Rachunek (ustawienia, cennik, depozyt). Tabela pojemności używa tej samej mocy i sprawności."/>
+
+        <Grid Margin="10,8,8,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="250"/>
+                <RowDefinition Height="10"/>
+                <RowDefinition Height="*" MinHeight="100"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="430"/>
+            </Grid.ColumnDefinitions>
+
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="POBÓR Z SIECI W MIESIĄCACH [kWh]" Style="{StaticResource SectionLabel}" Margin="0,0,0,2"/>
+                <ScottPlot:WpfPlot x:Name="MonthsPlot"/>
+            </DockPanel>
+
+            <DockPanel Grid.Column="2">
+                <TextBlock DockPanel.Dock="Top" Text="DOBÓR POJEMNOŚCI" Style="{StaticResource SectionLabel}" Margin="0,0,0,4"/>
+                <DataGrid ItemsSource="{Binding Sizes}" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource Brush.Accent}"/>
+                                    <Setter Property="FontWeight" Value="Bold"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Pojemność&#10;[kWh]" Binding="{Binding Variant.Battery.CapacityKwh, StringFormat={}{0:0.#}}" ElementStyle="{StaticResource GridNumber}"/>
+                        <DataGridTextColumn Header="Oszczędność&#10;[zł/rok]" Binding="{Binding Variant.YearlySavings, StringFormat=N0}" ElementStyle="{StaticResource GridNumber}"/>
+                        <DataGridTextColumn Header="Koszt&#10;[zł]" Binding="{Binding Variant.Cost, StringFormat=N0}" ElementStyle="{StaticResource GridNumber}"/>
+                        <DataGridTextColumn Header="Zwrot&#10;[lat]" Binding="{Binding PaybackText}" ElementStyle="{StaticResource GridNumber}"/>
+                        <DataGridTextColumn Header="Cykle&#10;rocznie" Binding="{Binding Variant.CyclesPerYear, StringFormat=N0}" ElementStyle="{StaticResource GridNumber}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+
+            <DataGrid Grid.Row="2" Grid.ColumnSpan="3" ItemsSource="{Binding Periods}" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Okres rozliczeniowy" Binding="{Binding PeriodText}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource GridNumber}">
+                                <Setter Property="HorizontalAlignment" Value="Left"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Pobrana bez&#10;magazynu [kWh]" Binding="{Binding Without.ConsumedKwh, StringFormat=N0}" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Pobrana z&#10;magazynem [kWh]" Binding="{Binding With.ConsumedKwh, StringFormat=N0}" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Wysłana bez&#10;magazynu [kWh]" Binding="{Binding Without.FedKwh, StringFormat=N0}" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Wysłana z&#10;magazynem [kWh]" Binding="{Binding With.FedKwh, StringFormat=N0}" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Rachunek bez&#10;magazynu [zł]" Binding="{Binding Without.Gross, StringFormat=N2}" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Rachunek z&#10;magazynem [zł]" Binding="{Binding With.Gross, StringFormat=N2}" ElementStyle="{StaticResource GridNumber}"/>
+                    <DataGridTextColumn Header="Oszczędność&#10;[zł]" Binding="{Binding Saving, StringFormat=N2}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource GridNumber}">
+                                <Setter Property="FontWeight" Value="Bold"/>
+                                <Setter Property="Foreground" Value="{StaticResource Brush.TextStrong}"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+    </DockPanel>
+</UserControl>

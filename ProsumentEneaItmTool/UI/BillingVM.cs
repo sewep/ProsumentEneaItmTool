@@ -495,29 +495,65 @@ namespace ProsumentEneaItmTool.UI
             }
         }
 
-        private void Recalculate()
+        /// <summary>
+        /// All imported records ordered by date.
+        /// </summary>
+        public IReadOnlyList<ImportFileRecord> Records => _records;
+
+        /// <summary>
+        /// Creates billing inputs for other records (e.g. simulated ones) with a copy of the current settings and prices,
+        /// so it can be used off the UI thread.
+        /// </summary>
+        public Func<IReadOnlyList<ImportFileRecord>, BillingInput> CreateInputFactory()
+        {
+            var settings = _settings.Copy();
+            var prices = Prices.Select(x => x.Prices.Copy()).ToList();
+            var rce = _rceByHour;
+            var rcem = _rcemByMonth;
+            var netMeteringCoefficient = NetMeteringCoefficient;
+            var depositCoefficient = DepositCoefficient;
+
+            return records => CreateInput(records, settings, prices, rce, rcem, netMeteringCoefficient, depositCoefficient, out _);
+        }
+
+        private static BillingInput CreateInput(
+            IReadOnlyList<ImportFileRecord> records,
+            BillingSettings settings,
+            List<TariffPrices> prices,
+            Dictionary<DateTime, double> rce,
+            Dictionary<DateTime, double> rcem,
+            double netMeteringCoefficient,
+            double depositCoefficient,
+            out double fedWithoutPriceKwh)
         {
             var depositByDay = new Dictionary<DateTime, double>();
-            var fedWithoutPriceKwh = 0.0;
+            fedWithoutPriceKwh = 0.0;
 
-            if (IsNetBilling && _records.Count > 0)
+            if (settings.System == SettlementSystem.NetBilling && records.Count > 0)
             {
-                var deposit = NetBillingCalculator.Calculate(_records, _rceByHour, _rcemByMonth, Aggregation.Day, DepositCoefficient);
+                var useRce = settings.DepositPrice == DepositPrice.Rce;
+                var deposit = NetBillingCalculator.Calculate(records, rce, rcem, Aggregation.Day, depositCoefficient);
                 foreach (var day in deposit.Periods)
                 {
-                    depositByDay[day.Time] = DepositPrice == DepositPrice.Rce ? day.ValueRce : day.ValueRcem;
-                    fedWithoutPriceKwh += DepositPrice == DepositPrice.Rce ? day.FedWithoutRceKwh : day.FedWithoutRcemKwh;
+                    depositByDay[day.Time] = useRce ? day.ValueRce : day.ValueRcem;
+                    fedWithoutPriceKwh += useRce ? day.FedWithoutRceKwh : day.FedWithoutRcemKwh;
                 }
             }
 
-            var input = new BillingInput
+            return new BillingInput
             {
-                Records = _records,
-                Settings = _settings,
-                NetMeteringCoefficient = NetMeteringCoefficient,
-                Prices = Prices.Select(x => x.Prices).ToList(),
+                Records = records,
+                Settings = settings,
+                NetMeteringCoefficient = netMeteringCoefficient,
+                Prices = prices,
                 DepositByDay = depositByDay
             };
+        }
+
+        private void Recalculate()
+        {
+            var input = CreateInput(_records, _settings, Prices.Select(x => x.Prices).ToList(), _rceByHour, _rcemByMonth,
+                NetMeteringCoefficient, DepositCoefficient, out var fedWithoutPriceKwh);
             Result = BillingCalculator.Calculate(input);
             Forecast = BillForecaster.Forecast(input, Result);
             Chart = Forecast is null ? null : ForecastChart.Build(input, Result, Forecast);

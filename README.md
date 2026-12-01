@@ -34,6 +34,7 @@ Zakładka **Rachunek** liczy kwotę do zapłaty w każdym okresie rozliczeniowym
 - **Strefy:** godziny stref według wyciągu z taryfy Enea Operator; licznik nie zmienia czasu, więc latem strefy są godzinę później na zegarze. Dla G12 można wybrać godziny strefy nocnej.
 - **Cennik:** stawki netto z faktury, każdy cennik obowiązuje od podanego dnia. Startowe stawki to dystrybucja Enea Operator 2025 i cena energii 0,50 zł/kWh, do sprawdzenia z fakturą.
 
+- **Magazyn energii:** zakładka **Magazyn energii** symuluje domowy magazyn godzina po godzinie na zaimportowanych danych (pojemność użytkowa, moc, sprawność cyklu): nadwyżka ładuje magazyn, pobór z sieci jest najpierw pokrywany z magazynu. Oba warianty są rozliczane jak w zakładce Rachunek, więc widać oszczędność brutto na rok, zwrot inwestycji (koszt za 1 kWh pojemności z oferty), cykle, tabelę kilku pojemności i pobór z sieci w miesiącach. Magazyn nie jest ładowany z sieci, a zmian wewnątrz godziny dane godzinowe nie pokazują.
 - **Prognoza:** dla okresu w toku brakujące godziny do odczytu są brane z tych samych godzin rok, dwa i trzy lata wcześniej (każdy rok to osobny scenariusz, gdy ma co najmniej 90% tych godzin), a okres jest rozliczany jak zwykle, z cenami z najnowszego cennika. Podsumowanie pokazuje średnią i zakres, wykres – pobór i opust (albo koszt energii i depozyt) narastająco z pasem prognozy. Bez danych z poprzednich lat prognoza korzysta ze średniego profilu godzinowego i jest oznaczona jako przybliżona.
 
 ## Instalacja

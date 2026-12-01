@@ -223,6 +223,9 @@
                 <TabItem Header="RACHUNEK">
                     <customcontrols:BillingView DataContext="{Binding Billing}"/>
                 </TabItem>
+                <TabItem Header="MAGAZYN ENERGII">
+                    <customcontrols:StorageView DataContext="{Binding Storage}"/>
+                </TabItem>
             </TabControl>
 
             <Border Grid.RowSpan="2" Background="{StaticResource Brush.Overlay}" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">

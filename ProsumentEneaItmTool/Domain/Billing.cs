@@ -105,6 +105,8 @@ namespace ProsumentEneaItmTool.Domain
         /// G12: start of the eight night hours of the night zone (22 or 23), in winter time.
         /// </summary>
         public int G12NightStart { get; set; } = 22;
+
+        public BillingSettings Copy() => (BillingSettings)MemberwiseClone();
     }
 
     /// <summary>
