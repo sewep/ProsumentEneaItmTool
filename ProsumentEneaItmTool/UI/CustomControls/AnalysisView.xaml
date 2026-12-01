@@ -21,14 +21,16 @@
 
     <DockPanel>
         <WrapPanel DockPanel.Dock="Top" Margin="14,10,2,0">
-            <Border Style="{StaticResource Group}" Width="350">
-                <UniformGrid Columns="3">
+            <Border Style="{StaticResource Group}" Width="460">
+                <UniformGrid Columns="4">
                     <RadioButton Content="Miesiące" GroupName="AnalysisChart"
                                  IsChecked="{Binding Chart, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:AnalysisChart.Months}}"/>
                     <RadioButton Content="Godziny × dni" GroupName="AnalysisChart"
                                  IsChecked="{Binding Chart, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:AnalysisChart.HourMap}}"/>
                     <RadioButton Content="Profil doby" GroupName="AnalysisChart"
                                  IsChecked="{Binding Chart, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:AnalysisChart.Profile}}"/>
+                    <RadioButton Content="Rok do roku" GroupName="AnalysisChart"
+                                 IsChecked="{Binding Chart, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:AnalysisChart.YearOverYear}}"/>
                 </UniformGrid>
             </Border>
             <Border Style="{StaticResource Group}" Width="270">
@@ -39,14 +41,14 @@
                                  IsChecked="{Binding ShowBeforeBalancing, Converter={StaticResource EnumEquals}, ConverterParameter=True}"/>
                 </UniformGrid>
             </Border>
-            <Border Style="{StaticResource Group}" Width="240" Visibility="{Binding IsHourMap, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource Group}" Width="240" Visibility="{Binding HasEnergyValue, Converter={StaticResource BoolToVis}}">
                 <UniformGrid Columns="3">
-                    <RadioButton Content="Bilans" GroupName="MapValue"
-                                 IsChecked="{Binding MapValue, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:MapValue.Balance}}"/>
-                    <RadioButton Content="Pobrana" GroupName="MapValue"
-                                 IsChecked="{Binding MapValue, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:MapValue.Taken}}"/>
-                    <RadioButton Content="Wysłana" GroupName="MapValue"
-                                 IsChecked="{Binding MapValue, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:MapValue.Fed}}"/>
+                    <RadioButton Content="Bilans" GroupName="EnergyValue"
+                                 IsChecked="{Binding EnergyValue, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:EnergyValue.Balance}}"/>
+                    <RadioButton Content="Pobrana" GroupName="EnergyValue"
+                                 IsChecked="{Binding EnergyValue, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:EnergyValue.Taken}}"/>
+                    <RadioButton Content="Wysłana" GroupName="EnergyValue"
+                                 IsChecked="{Binding EnergyValue, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static ui:EnergyValue.Fed}}"/>
                 </UniformGrid>
             </Border>
             <Border Style="{StaticResource Group}" Width="250" Visibility="{Binding IsProfile, Converter={StaticResource BoolToVis}}">
@@ -74,6 +76,7 @@
             <ScottPlot:WpfPlot x:Name="MonthsPlot"/>
             <ScottPlot:WpfPlot x:Name="MapPlot" Visibility="Collapsed"/>
             <ScottPlot:WpfPlot x:Name="ProfilePlot" Visibility="Collapsed"/>
+            <ScottPlot:WpfPlot x:Name="YearsPlot" Visibility="Collapsed"/>
         </Grid>
     </DockPanel>
 </UserControl>

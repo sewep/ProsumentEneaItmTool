@@ -19,10 +19,15 @@ namespace ProsumentEneaItmTool.UI
         /// <summary>
         /// Average of each hour of the day.
         /// </summary>
-        Profile
+        Profile,
+
+        /// <summary>
+        /// The same months of different years.
+        /// </summary>
+        YearOverYear
     }
 
-    public enum MapValue
+    public enum EnergyValue
     {
         Taken,
         Fed,
@@ -42,9 +47,10 @@ namespace ProsumentEneaItmTool.UI
         private List<MonthEnergy> _months = [];
         private HourDayMap? _map;
         private List<ProfileHour>? _profile;
+        private List<YearMonths>? _years;
         private ProfileDays _profileDays = ProfileDays.All;
         private AnalysisChart _chart = AnalysisChart.Months;
-        private MapValue _mapValue = MapValue.Balance;
+        private EnergyValue _energyValue = EnergyValue.Balance;
         private bool _showBeforeBalancing;
 
         /// <summary>
@@ -58,6 +64,8 @@ namespace ProsumentEneaItmTool.UI
         /// Built when first needed, it is much bigger than the months.
         /// </summary>
         public HourDayMap Map => _map ??= HourDayMap.Build(_records, _showBeforeBalancing);
+
+        public IReadOnlyList<YearMonths> Years => _years ??= YearOverYear.Build(_months);
 
         public IReadOnlyList<ProfileHour> Profile => _profile ??= DailyProfile.Build(Map, _profileDays);
 
@@ -83,6 +91,7 @@ namespace ProsumentEneaItmTool.UI
                 {
                     OnPropertyChanged(nameof(IsHourMap));
                     OnPropertyChanged(nameof(IsProfile));
+                    OnPropertyChanged(nameof(HasEnergyValue));
                     OnPropertyChanged(nameof(Title));
                     OnPropertyChanged(nameof(Description));
                     ResultUpdated?.Invoke(this, EventArgs.Empty);
@@ -94,12 +103,17 @@ namespace ProsumentEneaItmTool.UI
 
         public bool IsProfile => _chart == AnalysisChart.Profile;
 
-        public MapValue MapValue
+        /// <summary>
+        /// The chart can show balance, taken or fed energy.
+        /// </summary>
+        public bool HasEnergyValue => _chart is AnalysisChart.HourMap or AnalysisChart.YearOverYear;
+
+        public EnergyValue EnergyValue
         {
-            get => _mapValue;
+            get => _energyValue;
             set
             {
-                if (SetProperty(ref _mapValue, value))
+                if (SetProperty(ref _energyValue, value))
                 {
                     ResultUpdated?.Invoke(this, EventArgs.Empty);
                 }
@@ -124,11 +138,13 @@ namespace ProsumentEneaItmTool.UI
         {
             AnalysisChart.HourMap => "ENERGIA W GODZINACH KAŻDEGO DNIA",
             AnalysisChart.Profile => "PROFIL DOBY: ŚREDNIA Z GODZIN",
+            AnalysisChart.YearOverYear => "ROK DO ROKU: TE SAME MIESIĄCE W KOLEJNYCH LATACH",
             _ => "ENERGIA W MIESIĄCACH"
         };
 
         public string Description => _chart switch
         {
+            AnalysisChart.YearOverYear => "Każda linia to jeden rok z zakresu dat wybranego po lewej (najnowszy najjaśniejszy). Pokazane są tylko miesiące z pełnymi danymi: część miesiąca wyglądałaby jak spadek. Żeby porównać wszystkie lata, wybierz Cały okres.",
             AnalysisChart.Profile => "Średnia energia w każdej godzinie doby z dni zakresu wybranego po lewej (dni bez danych w danej godzinie są pomijane). Dni wolne to soboty, niedziele i święta ustawowe. Godziny jak w danych Enea. Żeby porównać lato z zimą, zawęź zakres dat.",
             AnalysisChart.HourMap => "Każda kolumna to jeden dzień z zakresu dat wybranego po lewej, każdy wiersz to godzina doby. Bilans to wysłana minus pobrana: niebieski to nadwyżka oddana do sieci, czerwony to pobór. Skala kończy się na wartości, której nie przekracza 99% godzin, żeby pojedyncze skoki nie przygasiły reszty. Puste pola to godziny bez danych.",
             _ => "Miesiące kalendarzowe z zakresu dat wybranego po lewej. Miesiąc bez pełnych danych (zakres zaczyna się albo kończy w jego trakcie, brakuje godzin) ma jaśniejsze słupki."
@@ -157,6 +173,7 @@ namespace ProsumentEneaItmTool.UI
             _months = MonthlyEnergy.Aggregate(records);
             _map = null;
             _profile = null;
+            _years = null;
             OnPropertyChanged(nameof(Months));
             OnPropertyChanged(nameof(Summary));
             ResultUpdated?.Invoke(this, EventArgs.Empty);

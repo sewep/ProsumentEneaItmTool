@@ -41,6 +41,8 @@ namespace ProsumentEneaItmTool.UI.CustomControls
             MapPlot.MouseLeave += (_, _) => ShowCellDetails(-1, -1);
             ProfilePlot.MouseMove += OnProfileMouseMove;
             ProfilePlot.MouseLeave += (_, _) => ShowHourDetails(-1);
+            YearsPlot.MouseMove += OnYearsMouseMove;
+            YearsPlot.MouseLeave += (_, _) => ShowYearsMonthDetails(-1);
             DrawChart();
         }
 
@@ -84,6 +86,7 @@ namespace ProsumentEneaItmTool.UI.CustomControls
             MonthsPlot.Visibility = chart == AnalysisChart.Months ? Visibility.Visible : Visibility.Collapsed;
             MapPlot.Visibility = chart == AnalysisChart.HourMap ? Visibility.Visible : Visibility.Collapsed;
             ProfilePlot.Visibility = chart == AnalysisChart.Profile ? Visibility.Visible : Visibility.Collapsed;
+            YearsPlot.Visibility = chart == AnalysisChart.YearOverYear ? Visibility.Visible : Visibility.Collapsed;
 
             // Only the visible chart is drawn, the others are drawn when they are chosen.
             switch (chart)
@@ -93,6 +96,9 @@ namespace ProsumentEneaItmTool.UI.CustomControls
                     break;
                 case AnalysisChart.Profile:
                     DrawProfile();
+                    break;
+                case AnalysisChart.YearOverYear:
+                    DrawYears();
                     break;
                 default:
                     DrawMonths();
@@ -226,11 +232,11 @@ namespace ProsumentEneaItmTool.UI.CustomControls
                 return;
             }
 
-            var mapValue = _viewModel?.MapValue ?? MapValue.Balance;
+            var mapValue = _viewModel?.EnergyValue ?? EnergyValue.Balance;
             var values = mapValue switch
             {
-                MapValue.Taken => _map.Taken,
-                MapValue.Fed => _map.Fed,
+                EnergyValue.Taken => _map.Taken,
+                EnergyValue.Fed => _map.Fed,
                 _ => _map.Balance()
             };
             var top = ScaleTop(values);
@@ -242,8 +248,8 @@ namespace ProsumentEneaItmTool.UI.CustomControls
             heatmap.NaNCellColor = PlotTheme.Background;
             (heatmap.Colormap, heatmap.ManualRange) = mapValue switch
             {
-                MapValue.Taken => (new ScottPlot.Colormaps.CustomInterpolated([_mapLow, PlotTheme.Consumed]), new ScottPlot.Range(0, top)),
-                MapValue.Fed => ((IColormap)new ScottPlot.Colormaps.CustomInterpolated([_mapLow, PlotTheme.Fed]), new ScottPlot.Range(0, top)),
+                EnergyValue.Taken => (new ScottPlot.Colormaps.CustomInterpolated([_mapLow, PlotTheme.Consumed]), new ScottPlot.Range(0, top)),
+                EnergyValue.Fed => ((IColormap)new ScottPlot.Colormaps.CustomInterpolated([_mapLow, PlotTheme.Fed]), new ScottPlot.Range(0, top)),
                 _ => (new ScottPlot.Colormaps.CustomInterpolated([PlotTheme.Consumed, _mapNeutral, PlotTheme.Difference]), new ScottPlot.Range(-top, top))
             };
 
@@ -251,8 +257,8 @@ namespace ProsumentEneaItmTool.UI.CustomControls
             _colorBar = colorBar;
             colorBar.Label = mapValue switch
             {
-                MapValue.Taken => "pobrana" + BalancingSuffix + " [kWh]",
-                MapValue.Fed => "wysłana" + BalancingSuffix + " [kWh]",
+                EnergyValue.Taken => "pobrana" + BalancingSuffix + " [kWh]",
+                EnergyValue.Fed => "wysłana" + BalancingSuffix + " [kWh]",
                 _ => "bilans" + BalancingSuffix + " [kWh]"
             };
             StyleColorBar(colorBar);
@@ -474,6 +480,161 @@ namespace ProsumentEneaItmTool.UI.CustomControls
         }
 
         #endregion
+
+        #region Year over year
+
+        private static readonly string[] _monthNames =
+            ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
+
+        private static readonly string[] _monthShortNames =
+            ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
+
+        // The oldest year is drawn with this part of the colour, mixed with the background.
+        private const double OldestYearStrength = 0.35;
+
+        private IReadOnlyList<YearMonths> _years = [];
+        private HorizontalSpan? _yearsHighlight;
+        private ScottPlot.Panels.LegendPanel? _yearsLegend;
+        private int _highlightedYearsMonth = -1;
+
+        private EnergyValue SelectedValue => _viewModel?.EnergyValue ?? EnergyValue.Balance;
+
+        private double Value(MonthEnergy month) => SelectedValue switch
+        {
+            EnergyValue.Taken => Taken(month),
+            EnergyValue.Fed => Fed(month),
+            _ => Fed(month) - Taken(month)
+        };
+
+        private void DrawYears()
+        {
+            var plot = YearsPlot.Plot;
+            plot.Clear();
+            // The legend is a panel, clearing the plottables leaves it.
+            if (_yearsLegend is not null)
+            {
+                plot.Axes.Remove(_yearsLegend);
+                _yearsLegend = null;
+            }
+
+            _yearsHighlight = null;
+            _highlightedYearsMonth = -1;
+
+            _years = _viewModel?.Years ?? [];
+            if (_years.Count == 0)
+            {
+                PlotTheme.Apply(plot);
+                YearsPlot.Refresh();
+                return;
+            }
+
+            // Added first, so it stays behind the lines.
+            _yearsHighlight = plot.Add.HorizontalSpan(-0.5, 0.5, PlotTheme.Grid.WithAlpha(0.8));
+            _yearsHighlight.LineStyle.Width = 0;
+            _yearsHighlight.IsVisible = false;
+
+            var value = SelectedValue;
+            if (value == EnergyValue.Balance)
+            {
+                plot.Add.HorizontalLine(0, color: PlotTheme.ZeroLine);
+            }
+
+            var hue = value switch
+            {
+                EnergyValue.Taken => PlotTheme.Consumed,
+                EnergyValue.Fed => PlotTheme.Fed,
+                _ => PlotTheme.Difference
+            };
+
+            for (var i = 0; i < _years.Count; i++)
+            {
+                var year = _years[i];
+                // Years are in order, so one hue from dim (oldest) to full (newest).
+                var strength = _years.Count == 1 ? 1 : OldestYearStrength + (1 - OldestYearStrength) * i / (_years.Count - 1);
+                var color = Mix(PlotTheme.Background, hue, strength);
+
+                var runs = YearOverYear.Runs(year);
+                for (var r = 0; r < runs.Count; r++)
+                {
+                    var line = plot.Add.Scatter(
+                        runs[r].Select(x => (double)x).ToArray(),
+                        runs[r].Select(x => Value(year.Months[x]!)).ToArray());
+                    line.Color = color;
+                    // The newest year is the one compared with the others, it stands out a bit more.
+                    line.LineWidth = i == _years.Count - 1 ? 3 : 2;
+                    line.MarkerSize = 7;
+                    // One legend entry per year.
+                    line.LegendText = r == 0 ? year.Year.ToString() : string.Empty;
+                }
+            }
+
+            var months = Enumerable.Range(0, YearOverYear.MonthsInYear).ToArray();
+            plot.Axes.Bottom.TickGenerator = new ScottPlot.TickGenerators.NumericManual(
+                months.Select(x => (double)x).ToArray(),
+                months.Select(x => _monthShortNames[x]).ToArray());
+            plot.Axes.Left.Label.Text = value switch
+            {
+                EnergyValue.Taken => "pobrana" + BalancingSuffix + " [kWh]",
+                EnergyValue.Fed => "wysłana" + BalancingSuffix + " [kWh]",
+                _ => "bilans" + BalancingSuffix + " [kWh]"
+            };
+            // Outside the data: the lines cross every corner of the chart. Several years can end in the same point,
+            // so the years are not written next to the lines.
+            _yearsLegend = plot.ShowLegend(Edge.Right);
+
+            PlotTheme.Apply(plot);
+            plot.Axes.AutoScale();
+            plot.Axes.SetLimitsX(-0.5, YearOverYear.MonthsInYear - 0.5);
+            YearsPlot.Refresh();
+        }
+
+        private static Color Mix(Color from, Color to, double strength)
+        {
+            byte Channel(byte a, byte b) => (byte)Math.Round(a + (b - a) * strength);
+            return new Color(Channel(from.R, to.R), Channel(from.G, to.G), Channel(from.B, to.B));
+        }
+
+        private void OnYearsMouseMove(object sender, MouseEventArgs e)
+        {
+            if (_years.Count == 0)
+            {
+                return;
+            }
+
+            var month = (int)Math.Round(PlotMouse.GetCoordinates(YearsPlot, e).X);
+            ShowYearsMonthDetails(month >= 0 && month < YearOverYear.MonthsInYear ? month : -1);
+        }
+
+        private void ShowYearsMonthDetails(int month)
+        {
+            if (_yearsHighlight is null || month == _highlightedYearsMonth)
+            {
+                return;
+            }
+
+            _highlightedYearsMonth = month;
+            _yearsHighlight.IsVisible = month >= 0;
+
+            if (month >= 0)
+            {
+                _yearsHighlight.X1 = month - 0.5;
+                _yearsHighlight.X2 = month + 0.5;
+
+                var values = _years.Select(x => x.Months[month] is { } energy
+                    ? $"{x.Year}: {Value(energy):N0} kWh"
+                    : $"{x.Year}: –");
+                PointInfo.Content = $"{_monthNames[month]}  " + string.Join("  ", values);
+            }
+            else
+            {
+                PointInfo.Content = string.Empty;
+            }
+
+            YearsPlot.Refresh();
+        }
+
+        #endregion
+
 
     }
 }
