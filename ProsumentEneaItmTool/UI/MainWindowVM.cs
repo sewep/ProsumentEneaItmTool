@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ProsumentEneaItmTool.Domain;
+using ProsumentEneaItmTool.Model.Analysis;
 using ProsumentEneaItmTool.Model.Calculations;
 using ProsumentEneaItmTool.Model.DataBase;
 using ProsumentEneaItmTool.Model.Export;
@@ -29,6 +30,7 @@ namespace ProsumentEneaItmTool.UI
         private List<ImportFileRecord> _records = [];
         private int _isBusyCounter = 0;
         private int _recordsRequestId = 0;
+        private List<DataGap> _dataGaps = [];
 
         public MainWindowVM(IFileEneaCsvLoader fileEneaCsvLoader,
                             IEnergyDataExtractor energyDataExtractor,
@@ -82,6 +84,7 @@ namespace ProsumentEneaItmTool.UI
             ClearAllDataCommand = new AsyncRelayCommand(ClearAllDataAsync, () => !IsBusy);
             SetLastYearCommand = new AsyncRelayCommand(() => RunAsync(SetLastYearAsync), () => !IsBusy);
             SetEntireEnteredTimePeriodCommand = new AsyncRelayCommand(() => RunAsync(SelectFullDateRangesAsync), () => !IsBusy);
+            ShowDataGapsCommand = new RelayCommand(ShowDataGaps);
 
             Initialization = RunAsync(InitializeAsync);
         }
@@ -215,6 +218,17 @@ namespace ProsumentEneaItmTool.UI
 
         public IAsyncRelayCommand SetEntireEnteredTimePeriodCommand { get; }
 
+        public IRelayCommand ShowDataGapsCommand { get; }
+
+        /// <summary>
+        /// Missing hours and runs of zero readings in all imported data.
+        /// </summary>
+        public IReadOnlyList<DataGap> DataGaps => _dataGaps;
+
+        public bool HasDataGaps => _dataGaps.Count > 0;
+
+        public string DataGapsSummary => DescribeGapsShortly(_dataGaps);
+
         private Task LoadFromFileAsync()
         {
             return ImportFilesAsync(_userDialogs.AskForCsvFilesToOpen());
@@ -307,6 +321,10 @@ namespace ProsumentEneaItmTool.UI
         private async Task ReloadBillingAsync()
         {
             var records = await RunDataBaseAsync(_energyDataExtractor.GetAllItemsAsync);
+            _dataGaps = await Task.Run(() => Model.Analysis.DataGaps.Find(records));
+            OnPropertyChanged(nameof(DataGaps));
+            OnPropertyChanged(nameof(HasDataGaps));
+            OnPropertyChanged(nameof(DataGapsSummary));
             await Billing.UpdateAsync(records);
         }
 
@@ -350,6 +368,67 @@ namespace ProsumentEneaItmTool.UI
         {
             _powerCalculation.Calculate(_records);
             OnPropertyChanged(nameof(CalculationEnergyResults));
+        }
+
+        private void ShowDataGaps()
+        {
+            _userDialogs.ShowInformation(DescribeGaps(_dataGaps));
+        }
+
+        internal static string DescribeGapsShortly(IReadOnlyCollection<DataGap> gaps)
+        {
+            if (gaps.Count == 0)
+            {
+                return "dane bez luk";
+            }
+
+            var missing = gaps.Where(x => x.Kind == DataGapKind.Missing).Sum(x => x.Hours);
+            var zeros = gaps.Where(x => x.Kind == DataGapKind.Zeros).Sum(x => x.Hours);
+            var parts = new List<string>();
+            if (missing > 0)
+            {
+                parts.Add($"brak {missing:N0} godz.");
+            }
+
+            if (zeros > 0)
+            {
+                parts.Add($"zera przez {zeros:N0} godz.");
+            }
+
+            return "luki w danych: " + string.Join(", ", parts);
+        }
+
+        internal static string DescribeGaps(IReadOnlyCollection<DataGap> gaps)
+        {
+            if (gaps.Count == 0)
+            {
+                return "W zaimportowanych danych nie brakuje żadnej godziny i nie ma podejrzanych ciągów zer.";
+            }
+
+            const int maxRows = 30;
+            var rows = gaps.Take(maxRows).Select(x =>
+            {
+                var kind = x.Kind == DataGapKind.Missing ? "brak danych" : "same zera";
+                return $"{x.From:dd.MM.yyyy HH:mm} – {x.To:dd.MM.yyyy HH:mm}   {kind}, {x.Hours:N0} godz.";
+            });
+            var more = gaps.Count > maxRows ? $"\r\n… i {gaps.Count - maxRows} więcej." : string.Empty;
+
+            var explanations = new List<string>();
+            if (gaps.Any(x => x.Kind == DataGapKind.Missing))
+            {
+                explanations.Add("Brak danych: godziny, których nie ma w żadnym pliku. Zaniżają rachunek, prognozę i wykresy; " +
+                                 "zaimportuj plik z eBOK Enea obejmujący ten okres.");
+            }
+
+            if (gaps.Any(x => x.Kind == DataGapKind.Zeros))
+            {
+                explanations.Add($"Same zera: co najmniej {Model.Analysis.DataGaps.MinZeroHours} godziny z rzędu bez poboru i bez oddania. " +
+                                 "Dom zawsze coś pobiera, więc to zwykle przerwa w zasilaniu albo w pracy licznika.");
+            }
+
+            return "Okresy, w których dane mogą być niepełne (cały zaimportowany okres):\r\n\r\n" +
+                   string.Join("\r\n", rows) + more + "\r\n\r\n" +
+                   string.Join("\r\n", explanations);
         }
 
         private void ShowParseWarnings(ParseResult parseResult)

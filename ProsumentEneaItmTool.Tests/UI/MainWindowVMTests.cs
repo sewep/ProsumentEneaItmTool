@@ -1,4 +1,5 @@
 ﻿using ProsumentEneaItmTool.Domain;
+using ProsumentEneaItmTool.Model.Analysis;
 using ProsumentEneaItmTool.Model.Billing;
 using ProsumentEneaItmTool.Model.Calculations;
 using ProsumentEneaItmTool.Model.DataBase;
@@ -189,6 +190,52 @@ namespace ProsumentEneaItmTool.Tests.UI
                 Assert.That(vm.CalculationEnergyResults.ConsumedAfterBalancing, Is.EqualTo(3));
                 Assert.That(vm.IsBusy, Is.False);
             });
+        }
+
+        [Test]
+        public async Task DataGaps_FoundInAllDataAndShownOnRequest()
+        {
+            _data.Stored.Add(Record(new DateTime(2024, 1, 1, 10, 59, 0), 1));
+            _data.Stored.Add(Record(new DateTime(2024, 1, 1, 13, 59, 0), 1));
+
+            var vm = await CreateAsync();
+            vm.ShowDataGapsCommand.Execute(null);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(vm.HasDataGaps, Is.True);
+                Assert.That(vm.DataGapsSummary, Is.EqualTo("luki w danych: brak 2 godz."));
+                Assert.That(_dialogs.Informations.Single(), Does.Contain("01.01.2024 11:00 – 01.01.2024 13:00   brak danych, 2 godz."));
+            });
+        }
+
+        [Test]
+        public async Task DataGaps_NoneInCompleteData()
+        {
+            _data.Stored.Add(Record(new DateTime(2024, 1, 1, 10, 59, 0), 1));
+            _data.Stored.Add(Record(new DateTime(2024, 1, 1, 11, 59, 0), 1));
+
+            var vm = await CreateAsync();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(vm.HasDataGaps, Is.False);
+                Assert.That(vm.DataGapsSummary, Is.EqualTo("dane bez luk"));
+            });
+        }
+
+        [Test]
+        public void DescribeGapsShortly_SumsBothKinds()
+        {
+            var day = new DateTime(2024, 1, 1);
+            var gaps = new[]
+            {
+                new DataGap(DataGapKind.Missing, day, day.AddHours(5)),
+                new DataGap(DataGapKind.Zeros, day.AddDays(1), day.AddDays(1).AddHours(4)),
+                new DataGap(DataGapKind.Missing, day.AddDays(2), day.AddDays(2).AddHours(1)),
+            };
+
+            Assert.That(MainWindowVM.DescribeGapsShortly(gaps), Is.EqualTo("luki w danych: brak 6 godz., zera przez 4 godz."));
         }
 
         [Test]

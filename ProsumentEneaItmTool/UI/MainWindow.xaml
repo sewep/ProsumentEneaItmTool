@@ -256,6 +256,24 @@
                         </MultiBinding>
                     </TextBlock.Text>
                 </TextBlock>
+                <TextBlock Margin="20,0,0,0" ToolTip="Brakujące godziny i ciągi samych zer w całych zaimportowanych danych. Kliknij, żeby zobaczyć listę.">
+                    <Hyperlink Command="{Binding ShowDataGapsCommand}" TextDecorations="{x:Null}">
+                        <Hyperlink.Style>
+                            <Style TargetType="Hyperlink">
+                                <Setter Property="Foreground" Value="{StaticResource Brush.TextMuted}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasDataGaps}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource Brush.Accent}"/>
+                                    </DataTrigger>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="TextDecorations" Value="Underline"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Hyperlink.Style>
+                        <Run Text="{Binding DataGapsSummary, Mode=OneWay}"/>
+                    </Hyperlink>
+                </TextBlock>
             </StackPanel>
         </Border>
     </Grid>
