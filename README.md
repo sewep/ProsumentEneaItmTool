@@ -4,13 +4,13 @@ Aplikacja dla prosumentów Enea do analizy energii wysłanej do sieci i pobranej
 
 *Application for Enea (Poland) prosumers: imports hourly metering CSV files from the Enea customer panel and analyses the energy fed into and taken from the grid.*
 
-![image](https://github.com/user-attachments/assets/4025c446-6571-4caf-8896-7877711564f0)
+![Okno aplikacji: panel sterowania, sumy energii i wykres narastający](docs/screenshot.png)
 
 ## Jak pobrać dane z Enea
 
 1. W panelu klienta Enea otwórz dane godzinowe i wybierz zakres (np. rok).
 2. Kliknij przycisk pobrania danych w formacie CSV.
-3. W aplikacji kliknij **Importuj z pliku CSV** i wskaż pobrany plik.
+3. W aplikacji kliknij **Importuj pliki CSV** i wskaż pobrany plik (albo przeciągnij go na okno).
 
 Importowane dane są dopisywane do już zapisanych. Godziny, które już są w bazie, zostają zastąpione danymi z nowego pliku, więc ten sam plik można wczytać ponownie bez dublowania danych.
 
