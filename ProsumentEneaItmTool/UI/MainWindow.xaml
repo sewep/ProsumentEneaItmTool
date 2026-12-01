@@ -217,6 +217,9 @@
                 <TabItem Header="ENERGIA">
                     <customcontrols:Charts Calculations="{Binding PowerCalculation}" Options="{Binding ChartOptions}" Margin="4,6,8,0"/>
                 </TabItem>
+                <TabItem Header="ANALIZA">
+                    <customcontrols:AnalysisView DataContext="{Binding Analysis}"/>
+                </TabItem>
                 <TabItem Header="NET-BILLING  RCE / RCEm">
                     <customcontrols:NetBillingView DataContext="{Binding NetBilling}"/>
                 </TabItem>

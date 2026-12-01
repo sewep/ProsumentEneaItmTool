@@ -40,7 +40,8 @@ namespace ProsumentEneaItmTool.UI
                             BillingVM billing,
                             StorageVM storage,
                             ComparisonVM comparison,
-                            ShiftVM shift)
+                            ShiftVM shift,
+                            AnalysisVM analysis)
         {
             _fileEneaCsvLoader = fileEneaCsvLoader;
             _energyDataExtractor = energyDataExtractor;
@@ -53,6 +54,7 @@ namespace ProsumentEneaItmTool.UI
             Storage = storage;
             Comparison = comparison;
             Shift = shift;
+            Analysis = analysis;
             Billing.NetMeteringCoefficient = _powerCalculation.FreeEnergyCoefficient;
             Billing.DepositCoefficient = NetBilling.DepositCoefficient;
             NetBilling.PropertyChanged += (_, e) =>
@@ -168,6 +170,8 @@ namespace ProsumentEneaItmTool.UI
 
         public ShiftVM Shift { get; }
 
+        public AnalysisVM Analysis { get; }
+
         public Aggregation Aggregation
         {
             get => _powerCalculation.Aggregation;
@@ -192,6 +196,7 @@ namespace ProsumentEneaItmTool.UI
                 _records = value;
                 OnPropertyChanged();
                 Recalculate();
+                Analysis.Update(value);
             }
         }
 

@@ -42,6 +42,7 @@ namespace ProsumentEneaItmTool
             services.AddTransient<StorageVM>();
             services.AddTransient<ComparisonVM>();
             services.AddTransient<ShiftVM>();
+            services.AddTransient<AnalysisVM>();
 
             return services;
         }

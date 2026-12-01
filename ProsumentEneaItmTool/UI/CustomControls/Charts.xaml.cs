@@ -6,6 +6,7 @@ using ProsumentEneaItmTool.Domain;
 using ProsumentEneaItmTool.Model.Calculations;
 using ScottPlot;
 using ProsumentEneaItmTool.UI.Theme;
+using ProsumentEneaItmTool.UI.Utils;
 using ScottPlot.Plottables;
 
 namespace ProsumentEneaItmTool.UI.CustomControls
@@ -234,8 +235,7 @@ namespace ProsumentEneaItmTool.UI.CustomControls
                 return;
             }
 
-            var plot = WpfPlot.Plot;
-            Coordinates mouseLocation = GetMouseCursorPosition(e, plot);
+            Coordinates mouseLocation = PlotMouse.GetCoordinates(WpfPlot, e);
 
             bool showCross = false;
             string pointDetails = string.Empty;
@@ -253,22 +253,6 @@ namespace ProsumentEneaItmTool.UI.CustomControls
             PointInfo.Content = pointDetails;
 
             WpfPlot.Refresh();
-        }
-
-        private Coordinates GetMouseCursorPosition(MouseEventArgs e, Plot plot)
-        {
-            PresentationSource source = PresentationSource.FromVisual(this);
-            double dpiXsc = 1;
-            double dpiYsc = 1;
-            if (source != null)
-            {
-                dpiXsc = source.CompositionTarget.TransformToDevice.M11;
-                dpiYsc = source.CompositionTarget.TransformToDevice.M22;
-            }
-
-            Pixel mousePixel = new(e.GetPosition(WpfPlot).X * dpiXsc, e.GetPosition(WpfPlot).Y * dpiYsc);
-            Coordinates mouseLocation = plot.GetCoordinates(mousePixel);
-            return mouseLocation;
         }
     }
 }
