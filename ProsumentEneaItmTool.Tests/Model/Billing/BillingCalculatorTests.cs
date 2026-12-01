@@ -238,6 +238,40 @@ namespace ProsumentEneaItmTool.Tests.Model.Billing
         }
 
         [Test]
+        public void Costs_OzeAndCogenerationForAllTakenEnergy()
+        {
+            // As on the Enea invoices: the quality rate is paid for the energy left after the offset,
+            // the OZE and cogeneration fees for all energy taken after balancing.
+            var records = new[]
+            {
+                Hour(new DateTime(2025, 1, 1, 18, 0, 0), taken: 100),
+                Hour(new DateTime(2025, 1, 2, 12, 0, 0), fed: 100),
+                Hour(new DateTime(2025, 1, 31, 23, 0, 0)),
+            };
+            var prices = new TariffPrices
+            {
+                ValidFrom = new DateTime(2025, 1, 1),
+                Quality = 0.03,
+                Oze = 0.0073,
+                Cogeneration = 0.003
+            };
+
+            var period = BillingCalculator.Calculate(new BillingInput
+            {
+                Records = records,
+                Settings = Settings(1, new DateTime(2025, 1, 1)),
+                NetMeteringCoefficient = 0.8,
+                Prices = [prices]
+            }).Periods.Single();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(period.ToPayKwh, Is.EqualTo(20).Within(1e-9));
+                Assert.That(period.OtherVariableCost, Is.EqualTo(20 * 0.03 + 100 * 0.0103).Within(1e-9));
+            });
+        }
+
+        [Test]
         public void Costs_FixedFeesOnlyForTheTimeCoveredByData()
         {
             // Data from 16.01 to the end of January: 16 of 31 days.

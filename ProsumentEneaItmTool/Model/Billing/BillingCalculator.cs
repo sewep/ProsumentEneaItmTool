@@ -234,7 +234,10 @@ namespace ProsumentEneaItmTool.Model.Billing
                     periodPrices.Consumed[z] += record.TakenVolumeAfterBanancing;
                     periodPrices.EnergyCost[z] += record.TakenVolumeAfterBanancing * energyPrice;
                     periodPrices.NetworkCost[z] += record.TakenVolumeAfterBanancing * price.NetworkPrice(zone);
-                    periodPrices.OtherCost[z] += record.TakenVolumeAfterBanancing * price.OtherVariable;
+                    // The quality rate is paid like the network rate, for the energy left to pay after the offset;
+                    // the OZE and cogeneration fees for all energy taken, so they are added directly.
+                    periodPrices.OtherCost[z] += record.TakenVolumeAfterBanancing * price.Quality;
+                    period.OtherVariableCost += record.TakenVolumeAfterBanancing * price.OzeAndCogeneration;
 
                     if (record.TakenVolumeAfterBanancing > 0 && hourlyPrice is null && energyPrice <= 0)
                     {

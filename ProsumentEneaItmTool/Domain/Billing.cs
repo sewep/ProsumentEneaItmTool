@@ -186,9 +186,10 @@ namespace ProsumentEneaItmTool.Domain
         public double NetworkPrice(TariffZone zone) => zone == TariffZone.High ? NetworkHigh : NetworkLow;
 
         /// <summary>
-        /// Variable fees which do not depend on the zone, zł/kWh.
+        /// OZE and cogeneration fees, zł/kWh. Unlike the other variable rates they are charged on all energy taken
+        /// after balancing, before the net-metering offset (as on the Enea invoices).
         /// </summary>
-        public double OtherVariable => Quality + Oze + Cogeneration;
+        public double OzeAndCogeneration => Oze + Cogeneration;
 
         public double FixedMonthly => NetworkFixed + Transition + Subscription + Capacity + Trade;
 
