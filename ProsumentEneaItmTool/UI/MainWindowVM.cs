@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ProsumentEneaItmTool.Domain;
 using ProsumentEneaItmTool.Model.Analysis;
@@ -6,6 +7,7 @@ using ProsumentEneaItmTool.Model.Calculations;
 using ProsumentEneaItmTool.Model.DataBase;
 using ProsumentEneaItmTool.Model.Export;
 using ProsumentEneaItmTool.Model.ImportSource;
+using ProsumentEneaItmTool.Model.Report;
 using ProsumentEneaItmTool.UI.CustomControls;
 using ProsumentEneaItmTool.UI.Utils;
 
@@ -87,6 +89,7 @@ namespace ProsumentEneaItmTool.UI
             SetLastYearCommand = new AsyncRelayCommand(() => RunAsync(SetLastYearAsync), () => !IsBusy);
             SetEntireEnteredTimePeriodCommand = new AsyncRelayCommand(() => RunAsync(SelectFullDateRangesAsync), () => !IsBusy);
             ShowDataGapsCommand = new RelayCommand(ShowDataGaps);
+            ExportReportCommand = new AsyncRelayCommand(ExportReportAsync, () => !IsBusy);
 
             Initialization = RunAsync(InitializeAsync);
         }
@@ -224,6 +227,8 @@ namespace ProsumentEneaItmTool.UI
 
         public IRelayCommand ShowDataGapsCommand { get; }
 
+        public IAsyncRelayCommand ExportReportCommand { get; }
+
         /// <summary>
         /// Missing hours and runs of zero readings in all imported data.
         /// </summary>
@@ -232,6 +237,69 @@ namespace ProsumentEneaItmTool.UI
         public bool HasDataGaps => _dataGaps.Count > 0;
 
         public string DataGapsSummary => DescribeGapsShortly(_dataGaps);
+
+        private async Task ExportReportAsync()
+        {
+            if (_records.Count == 0 && Billing.Result.Periods.Count == 0)
+            {
+                _userDialogs.ShowInformation("Brak danych do raportu. Najpierw zaimportuj pliki CSV z Enea.");
+                return;
+            }
+
+            var filePath = _userDialogs.AskForPdfFileToSave($"Raport_{DateFrom:yyyy-MM-dd}_{DateTo:yyyy-MM-dd}.pdf");
+            if (filePath is null)
+            {
+                return;
+            }
+
+            // Everything is copied here, on the UI thread; the charts and the document are made in the background.
+            var totals = CalculationEnergyResults;
+            var input = new ReportInput(
+                DateFrom.Date,
+                DateTo.Date,
+                _records,
+                new CalculationEnergyResults
+                {
+                    ConsumedAfterBalancing = totals.ConsumedAfterBalancing,
+                    ConsumedBeforeBalancing = totals.ConsumedBeforeBalancing,
+                    FedAfterBalancing = totals.FedAfterBalancing,
+                    FedBeforeBalancing = totals.FedBeforeBalancing,
+                    DifferenceAfterBalancing = totals.DifferenceAfterBalancing,
+                    DifferenceBeforeBalancing = totals.DifferenceBeforeBalancing,
+                    FreeToUseAfterBalancing = totals.FreeToUseAfterBalancing,
+                    FreeToUseBeforeBalancing = totals.FreeToUseBeforeBalancing
+                },
+                Billing.SettingsDescription,
+                Billing.ReportReadouts(),
+                Billing.Result.Periods.AsEnumerable().Reverse().ToList(),
+                Billing.IsNetMetering,
+                Invoices.Rows.Select(x => x.Comparison).ToList(),
+                _dataGaps);
+
+            var saved = false;
+            await RunAsync(async () =>
+            {
+                try
+                {
+                    await Task.Run(() =>
+                    {
+                        var data = ReportBuilder.Build(input);
+                        using var stream = File.Create(filePath);
+                        ReportDocument.Generate(data, stream);
+                    });
+                    saved = true;
+                }
+                catch (IOException e)
+                {
+                    _userDialogs.ShowError($"Nie udało się zapisać raportu. Jeśli plik jest otwarty w innym programie, zamknij go i spróbuj ponownie.\r\n\r\n{e.Message}");
+                }
+            });
+
+            if (saved && _userDialogs.Confirm($"Raport zapisany:\r\n{filePath}\r\n\r\nOtworzyć go teraz?"))
+            {
+                _userDialogs.OpenFile(filePath);
+            }
+        }
 
         private Task LoadFromFileAsync()
         {
@@ -504,6 +572,7 @@ namespace ProsumentEneaItmTool.UI
             ClearAllDataCommand?.NotifyCanExecuteChanged();
             SetLastYearCommand?.NotifyCanExecuteChanged();
             SetEntireEnteredTimePeriodCommand?.NotifyCanExecuteChanged();
+            ExportReportCommand?.NotifyCanExecuteChanged();
         }
     }
 }

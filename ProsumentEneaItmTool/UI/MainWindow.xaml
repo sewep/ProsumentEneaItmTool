@@ -125,12 +125,16 @@
                             </UniformGrid>
                         </StackPanel>
 
-                        <UniformGrid Grid.Row="2" Columns="2" Margin="0,18,0,0">
-                            <Button Content="Eksport CSV" Margin="0,0,3,0" Command="{Binding ExportToCsvCommand}"
-                                    ToolTip="Zapisuje wartości z wybranego zakresu, w wybranym okresie (godziny, dni, miesiące)"/>
-                            <Button Content="Usuń dane" Margin="3,0,0,0" Style="{StaticResource DangerButton}" Command="{Binding ClearAllDataCommand}"
-                                    ToolTip="Usuwa wszystkie zaimportowane dane"/>
-                        </UniformGrid>
+                        <StackPanel Grid.Row="2" Margin="0,18,0,0">
+                            <Button Content="Raport PDF" Margin="0,0,0,6" Command="{Binding ExportReportCommand}"
+                                    ToolTip="Energia i wykresy z wybranego zakresu, rachunek, faktury i luki w danych w jednym pliku PDF"/>
+                            <UniformGrid Columns="2">
+                                <Button Content="Eksport CSV" Margin="0,0,3,0" Command="{Binding ExportToCsvCommand}"
+                                        ToolTip="Zapisuje wartości z wybranego zakresu, w wybranym okresie (godziny, dni, miesiące)"/>
+                                <Button Content="Usuń dane" Margin="3,0,0,0" Style="{StaticResource DangerButton}" Command="{Binding ClearAllDataCommand}"
+                                        ToolTip="Usuwa wszystkie zaimportowane dane"/>
+                            </UniformGrid>
+                        </StackPanel>
                     </Grid>
                 </Border>
             </ScrollViewer>

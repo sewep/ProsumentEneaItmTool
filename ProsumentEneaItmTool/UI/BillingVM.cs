@@ -333,6 +333,31 @@ namespace ProsumentEneaItmTool.UI
                   (IsNetMetering && x.Period.ExpiredKwh > 0.5 ? $", przepadnie {x.Period.ExpiredKwh:N0} kWh" : string.Empty)))
             : "Prognoza dotyczy okresu w toku; dane kończą się w dniu odczytu.";
 
+        /// <summary>
+        /// The settings in one sentence, for the report.
+        /// </summary>
+        public string SettingsDescription
+        {
+            get
+            {
+                var system = IsNetMetering
+                    ? $"Opusty (współczynnik {NetMeteringCoefficient:0.00})"
+                    : $"Net-billing (depozyt wg {(DepositPrice == DepositPrice.Rce ? "RCE" : "RCEm")}, współczynnik {DepositCoefficient:0.00})";
+                return $"{system}, taryfa {Tariff}, okresy {PeriodMonths}-miesięczne od odczytu {SettlementReading:dd.MM.yyyy}.";
+            }
+        }
+
+        /// <summary>
+        /// The summary strip of the Bill tab, for the report.
+        /// </summary>
+        public IReadOnlyList<Model.Report.ReportReadout> ReportReadouts() =>
+        [
+            new(ForecastLabel, ForecastValueText == "–" ? "–" : $"{ForecastValueText} zł", ForecastSubText),
+            new("BIEŻĄCY OKRES DO ZAPŁATY", CurrentGrossText == "–" ? "–" : $"{CurrentGrossText} zł", CurrentSubText),
+            new(SurplusLabel, SurplusValueText == "–" ? "–" : $"{SurplusValueText}{SurplusUnit}", string.Empty),
+            new("OSTATNI ROZLICZONY OKRES", LastSettledGrossText == "–" ? "–" : $"{LastSettledGrossText} zł", LastSettledSubText),
+        ];
+
         public string Status
         {
             get => _status;

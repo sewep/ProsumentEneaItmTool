@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System.Diagnostics;
+using System.Windows;
 using Microsoft.Win32;
 
 namespace ProsumentEneaItmTool.UI.Utils
@@ -19,6 +20,16 @@ namespace ProsumentEneaItmTool.UI.Utils
         /// Returns the selected path or null when the user cancels.
         /// </summary>
         string? AskForCsvFileToSave(string defaultFileName);
+
+        /// <summary>
+        /// Returns the selected path or null when the user cancels.
+        /// </summary>
+        string? AskForPdfFileToSave(string defaultFileName);
+
+        /// <summary>
+        /// Opens the file in its default application.
+        /// </summary>
+        void OpenFile(string path);
     }
 
     internal class WpfUserDialogs : IUserDialogs
@@ -71,6 +82,25 @@ namespace ProsumentEneaItmTool.UI.Utils
             };
 
             return dialog.ShowDialog() == true ? dialog.FileName : null;
+        }
+
+        public string? AskForPdfFileToSave(string defaultFileName)
+        {
+            SaveFileDialog dialog = new()
+            {
+                Filter = "Pliki PDF (*.pdf)|*.pdf",
+                FileName = defaultFileName,
+                DefaultExt = ".pdf",
+                RestoreDirectory = true,
+                Title = "Zapis raportu PDF"
+            };
+
+            return dialog.ShowDialog() == true ? dialog.FileName : null;
+        }
+
+        public void OpenFile(string path)
+        {
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }
     }
 }

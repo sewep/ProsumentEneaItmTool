@@ -85,6 +85,16 @@ namespace ProsumentEneaItmTool.Tests.UI
                 SuggestedFileName = defaultFileName;
                 return FileToSave;
             }
+
+            public string? AskForPdfFileToSave(string defaultFileName)
+            {
+                SuggestedFileName = defaultFileName;
+                return FileToSave;
+            }
+
+            public List<string> OpenedFiles { get; } = [];
+
+            public void OpenFile(string path) => OpenedFiles.Add(path);
         }
 
         internal sealed class FakeBillingStore : IBillingStore
@@ -270,6 +280,53 @@ namespace ProsumentEneaItmTool.Tests.UI
             {
                 Assert.That(_invoices.Stored, Is.Empty);
                 Assert.That(_dialogs.Informations.Single(), Does.Contain("co najmniej jedną wartość"));
+            });
+        }
+
+        [Test]
+        public async Task ExportReport_WritesThePdfAndOpensItOnRequest()
+        {
+            for (var hour = 0; hour < 24 * 40; hour++)
+            {
+                _data.Stored.Add(Record(new DateTime(2024, 1, 1).AddHours(hour).AddMinutes(59), 0.5));
+            }
+
+            var vm = await CreateAsync();
+            var path = Path.Combine(Path.GetTempPath(), $"report-test-{Guid.NewGuid():N}.pdf");
+            _dialogs.FileToSave = path;
+            _dialogs.ConfirmAnswer = true;
+
+            try
+            {
+                await vm.ExportReportCommand.ExecuteAsync(null);
+
+                Assert.Multiple(() =>
+                {
+                    Assert.That(_dialogs.Errors, Is.Empty);
+                    Assert.That(_dialogs.SuggestedFileName, Is.EqualTo("Raport_2024-01-01_2024-02-09.pdf"));
+                    Assert.That(File.ReadAllBytes(path).Take(4), Is.EqualTo("%PDF"u8.ToArray()));
+                    Assert.That(_dialogs.OpenedFiles, Is.EqualTo(new[] { path }));
+                });
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
+        [Test]
+        public async Task ExportReport_CancelledWritesNothing()
+        {
+            _data.Stored.Add(Record(new DateTime(2024, 1, 1, 10, 59, 0), 1));
+            var vm = await CreateAsync();
+            _dialogs.FileToSave = null;
+
+            await vm.ExportReportCommand.ExecuteAsync(null);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(_dialogs.Errors, Is.Empty);
+                Assert.That(_dialogs.OpenedFiles, Is.Empty);
             });
         }
 
