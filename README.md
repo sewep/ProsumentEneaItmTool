@@ -39,6 +39,13 @@ Zakładka **Rachunek** liczy kwotę do zapłaty w każdym okresie rozliczeniowym
 - **Przesunięcie zużycia:** zakładka **Przesunięcie zużycia** symuluje elastyczny odbiornik (np. bojler, pralka, ładowanie auta): każdego dnia część poboru z wybranych godzin przechodzi na godziny z nadwyżką PV albo na stałe godziny (np. strefę nocną), z limitem mocy. Pokazuje oszczędność na rok, ile energii przesunięto i ile z niej pokryła własna nadwyżka, średnią dobę przed i po oraz rachunki w okresach. Przesuwane jest tylko zużycie, które jest w danych.
 - **Prognoza:** dla okresu w toku brakujące godziny do odczytu są brane z tych samych godzin rok, dwa i trzy lata wcześniej (każdy rok to osobny scenariusz, gdy ma co najmniej 90% tych godzin), a okres jest rozliczany jak zwykle, z cenami z najnowszego cennika. Podsumowanie pokazuje średnią i zakres, wykres – pobór i opust (albo koszt energii i depozyt) narastająco z pasem prognozy. Bez danych z poprzednich lat prognoza korzysta ze średniego profilu godzinowego i jest oznaczona jako przybliżona.
 
+## Analiza, faktury i raport
+
+- **Analiza:** zakładka **Analiza** pokazuje dane z zakresu dat wybranego po lewej na czterech wykresach: pobór i oddawanie w miesiącach, mapa godzina × dzień, profil doby (wszystkie dni, robocze albo wolne) i rok do roku (te same miesiące z kolejnych lat), po bilansowaniu albo przed nim.
+- **Luki w danych:** pasek stanu pokazuje brakujące godziny i ciągi co najmniej 3 godzin z samymi zerami (zwykle przerwa w zasilaniu albo w pracy licznika); kliknięcie pokazuje listę. Zmiana czasu w marcu i październiku nie jest liczona jako luka.
+- **Faktury:** w zakładce **Faktury** wpisz wartości z faktury rozliczeniowej (okres, energia pobrana i wysłana, do zapłaty, kwota brutto). Program porównuje je z danymi i z wyliczonym rachunkiem; różnica ponad 2% jest wyróżniona.
+- **Raport PDF:** przycisk *Raport PDF* zapisuje w jednym pliku energię z wybranego zakresu, wykresy, rachunki w okresach, porównanie z fakturami i luki w danych.
+
 ## Instalacja
 
 Pobierz najnowsze wydanie z zakładki [Releases](https://github.com/sewep/ProsumentEneaItmTool/releases):
